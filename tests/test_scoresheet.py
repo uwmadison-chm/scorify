@@ -1,16 +1,15 @@
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
 import pytest
 
-from scorify import scoresheet, directives
+from scorify import directives, scoresheet
 
 
 @pytest.fixture
 def good_sample_csv():
-    import io
     import csv
+    import io
 
     return csv.reader(
         io.StringIO(
@@ -49,7 +48,7 @@ measure,max_happy,max(happy)
 def test_successful_read(good_sample_csv):
     reader = scoresheet.Reader(good_sample_csv)
     ss = reader.read_into_scoresheet()
-    assert type(ss) == scoresheet.Scoresheet
+    assert type(ss) is scoresheet.Scoresheet
     assert ss.errors == []
     assert len(ss.layout_section) == 3
     assert len(ss.rename_section) == 1
@@ -148,7 +147,7 @@ def test_transform_section_getitem():
 
 def test_transform_section_getitem_with_blank():
     s = scoresheet.TransformSection()
-    assert type(s[""]) == directives.Transform
+    assert type(s[""]) is directives.Transform
 
 
 def test_score_section_dupes():

@@ -1,19 +1,16 @@
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
-from __future__ import absolute_import
 
 from collections.abc import Iterator, KeysView
 from typing import Generic, TypeVar
 
-from scorify import directives
-from scorify import mappings
+from scorify import directives, mappings
 from scorify.utils import RowReader
 
 D = TypeVar("D")
 
 
-class Scoresheet(object):
+class Scoresheet:
     def __init__(self) -> None:
         self.errors: list[str] = []
         self.layout_section = LayoutSection()
@@ -30,7 +27,7 @@ class Scoresheet(object):
         return len(self.errors) > 0
 
 
-class Reader(object):
+class Reader:
     def __init__(self, data: RowReader) -> None:
         """
         data should be a csv.Reader-like object. Notably, it should be
@@ -70,16 +67,14 @@ class Reader(object):
                 sect.append_from_strings(line_params)
             except KeyError:
                 sheet.add_error(
-                    "Line {0}: I don't understand {1}".format(
-                        self.data.line_num, line_type
-                    )
+                    f"Line {self.data.line_num}: I don't understand {line_type}"
                 )
             except (
                 SectionError,
                 directives.DirectiveError,
                 mappings.MappingError,
             ) as exc:
-                sheet.add_error("Line {0}: {1}".format(self.data.line_num, str(exc)))
+                sheet.add_error(f"Line {self.data.line_num}: {exc!s}")
         if not sheet.layout_section.is_valid():
             for err in sheet.layout_section.errors:
                 sheet.add_error(err)
@@ -94,7 +89,7 @@ class Section(Generic[D]):
     def __init__(self, directives: list[D] | None = None) -> None:
         if directives is None:
             directives = []
-        super(Section, self).__init__()
+        super().__init__()
         self.directives = directives
         self.errors: list[str] = []
 
@@ -116,7 +111,7 @@ class Section(Generic[D]):
 
 class LayoutSection(Section[directives.Layout]):
     def __init__(self, directives: list[directives.Layout] | None = None) -> None:
-        super(LayoutSection, self).__init__(directives)
+        super().__init__(directives)
 
     def is_valid(self) -> bool:
         self.errors = []
@@ -133,7 +128,7 @@ class LayoutSection(Section[directives.Layout]):
             self.errors.append("You must have one data in your layout")
 
         last_entry = self.directives[-1]
-        if not last_entry.info == "data":
+        if last_entry.info != "data":
             self.errors.append("Data needs to come last in your layout")
 
         return len(self.errors) == 0
@@ -154,7 +149,7 @@ class LayoutSection(Section[directives.Layout]):
 class RenameSection(Section[directives.Rename]):
     def __init__(self, directives: list[directives.Rename] | None = None) -> None:
         self.mapper: dict[str, str] = {}
-        super(RenameSection, self).__init__(directives)
+        super().__init__(directives)
 
     def append_from_strings(self, string_list: list[str]) -> None:
         if len(string_list) < 2:
@@ -166,7 +161,7 @@ class RenameSection(Section[directives.Rename]):
     def append_directive(self, directive: directives.Rename) -> None:
         self.__raise_on_conflict(directive)
         self.mapper[directive.original_name] = directive.new_name
-        super(RenameSection, self).append_directive(directive)
+        super().append_directive(directive)
 
     def map_name(self, name: str) -> str:
         # Default to the original.
@@ -177,12 +172,12 @@ class RenameSection(Section[directives.Rename]):
             (d for d in self.directives if directive.conflicts_with(d)), None
         )
         if conflict:
-            raise SectionError("%s conflicts with %s" % (directive, conflict))
+            raise SectionError(f"{directive} conflicts with {conflict}")
 
 
 class ExcludeSection(Section[directives.Exclude]):
     def __init__(self, directives: list[directives.Exclude] | None = None) -> None:
-        super(ExcludeSection, self).__init__(directives)
+        super().__init__(directives)
 
     def append_from_strings(self, string_list: list[str]) -> None:
         if len(string_list) < 1:
@@ -195,8 +190,10 @@ class ExcludeSection(Section[directives.Exclude]):
 
 
 class TransformSection(Section[directives.Transform]):
-    def __init__(self, directive_list: list[directives.Transform] | None = None) -> None:
-        super(TransformSection, self).__init__(directive_list)
+    def __init__(
+        self, directive_list: list[directives.Transform] | None = None
+    ) -> None:
+        super().__init__(directive_list)
         self.transform_dict: dict[str, directives.Transform] = {}
         self.identity_transform = directives.Transform("", "")
 
@@ -212,9 +209,9 @@ class TransformSection(Section[directives.Transform]):
         name = directive.name
         dupes = [d for d in self.directives if d.name == name]
         if len(dupes) > 0:
-            raise SectionError("there's already a transform called {0}".format(name))
+            raise SectionError(f"there's already a transform called {name}")
         self.transform_dict[name] = directive
-        super(TransformSection, self).append_directive(directive)
+        super().append_directive(directive)
 
     def known_transforms(self) -> KeysView[str]:
         return self.transform_dict.keys()
@@ -228,8 +225,8 @@ class TransformSection(Section[directives.Transform]):
 
 class ScoreSection(Section[directives.Score]):
     def __init__(self, directives: list[directives.Score] | None = None) -> None:
-        super(ScoreSection, self).__init__(directives)
-        self.questions_by_measure: dict[str, list[str]] = dict()
+        super().__init__(directives)
+        self.questions_by_measure: dict[str, list[str]] = {}
         self.all_questions: list[str] = []
         self.participant_id_column_name: str | None = None
 
@@ -246,7 +243,8 @@ class ScoreSection(Section[directives.Score]):
         if self.participant_id_column_name is None:
             if len(string_list) != 1:
                 self.errors.append(
-                    "first score row should contain only the name of the participant id column"
+                    "first score row should contain only the name of the "
+                    "participant id column"
                 )
             self.participant_id_column_name = string_list[0]
         if len(string_list) > 1:
@@ -275,15 +273,13 @@ class ScoreSection(Section[directives.Score]):
             if d.column == column and d.measure_name == measure_name
         ]
         if len(dupes) > 0:
-            raise SectionError(
-                "{0} is already part of {1}".format(column, measure_name)
-            )
-        super(ScoreSection, self).append_directive(directive)
+            raise SectionError(f"{column} is already part of {measure_name}")
+        super().append_directive(directive)
 
 
 class AggregatorSection(Section[directives.Aggregator]):
     def __init__(self, directives: list[directives.Aggregator] | None = None) -> None:
-        super(AggregatorSection, self).__init__(directives)
+        super().__init__(directives)
 
     def append_from_strings(self, string_list: list[str]) -> None:
         if len(string_list) < 2:
@@ -293,11 +289,11 @@ class AggregatorSection(Section[directives.Aggregator]):
         name = string_list[0]
         agg_fx = string_list[1]
         d = directives.Aggregator(name, agg_fx)
-        super(AggregatorSection, self).append_directive(d)
+        super().append_directive(d)
 
     def append_directive(self, directive: directives.Aggregator) -> None:
         name = directive.name
         dupes = [d for d in self.directives if d.name == name]
         if len(dupes) > 0:
-            raise SectionError("{0} is already an aggregator name".format(name))
-        super(AggregatorSection, self).append_directive(directive)
+            raise SectionError(f"{name} is already an aggregator name")
+        super().append_directive(directive)

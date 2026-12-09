@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
-from __future__ import absolute_import, division
-
-import pytest
 
 import math
+
+import pytest
 
 from scorify import aggregators
 

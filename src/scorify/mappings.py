@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
-from __future__ import division, absolute_import
 import re
 
 """
@@ -21,10 +19,9 @@ another (eg, from 1:5 to 5:1)
 Scored = str | float
 
 
-class Mapping(object):
-
+class Mapping:
     def __init__(self) -> None:
-        super(Mapping, self).__init__()
+        super().__init__()
 
     def transform(self, value: Scored) -> Scored:
         raise NotImplementedError()
@@ -43,9 +40,8 @@ class Mapping(object):
 
 
 class Identity(Mapping):
-
     def __init__(self) -> None:
-        super(Identity, self).__init__()
+        super().__init__()
 
     def transform(self, value: Scored) -> Scored:
         return value
@@ -64,31 +60,26 @@ map\(\s*
 
 
 class LinearMapping(Mapping):
-
     def __init__(
         self, input_domain: tuple[float, float], output_domain: tuple[float, float]
     ) -> None:
-        super(LinearMapping, self).__init__()
+        super().__init__()
         self.input_domain = input_domain
         self.output_domain = output_domain
         try:
             irange = input_domain[1] - input_domain[0]
-        except TypeError:
+        except TypeError as err:
             raise MappingError(
-                "{0} and {1} must both be numbers".format(
-                    input_domain[1], input_domain[0]
-                )
-            )
+                f"{input_domain[1]} and {input_domain[0]} must both be numbers"
+            ) from err
         if irange == 0:
             raise MappingError("Input domain numbers can't be the same")
         try:
             output_domain[1] - output_domain[0]
-        except TypeError:
+        except TypeError as err:
             raise MappingError(
-                "{0} and {1} must both be numbers".format(
-                    input_domain[1], input_domain[0]
-                )
-            )
+                f"{input_domain[1]} and {input_domain[0]} must both be numbers"
+            ) from err
 
     def transform(self, value: Scored) -> float:
         val_float = float(value)
@@ -102,13 +93,13 @@ class LinearMapping(Mapping):
     def from_string(kls, fx_string: str) -> "LinearMapping":
         result = linear_mapping_re.match(fx_string)
         if result is None:
-            raise MappingError("I don't understand {0!r}".format(fx_string))
+            raise MappingError(f"I don't understand {fx_string!r}")
         params = result.groups()
         pn = [float(param) for param in params]
         return LinearMapping((pn[0], pn[1]), (pn[2], pn[3]))
 
     def __repr__(self) -> str:
-        return "LinearMapping({0}, {1})".format(self.input_domain, self.output_domain)
+        return f"LinearMapping({self.input_domain}, {self.output_domain})"
 
 
 # Example: string_map("1":"f", "2":"m")
@@ -124,9 +115,8 @@ discrete_mapping_re = re.compile(
 
 
 class DiscreteMapping(Mapping):
-
     def __init__(self, map_dict: dict[str, str]) -> None:
-        super(DiscreteMapping, self).__init__()
+        super().__init__()
         self.map_dict = map_dict
 
     def transform(self, value: Scored) -> Scored:
@@ -142,18 +132,16 @@ class DiscreteMapping(Mapping):
             return bytes(s, "utf-8").decode("unicode_escape")
 
         # Python 2.7 has a sweet dict comprehension, but I'll keep 2.5 compat
-        result = dict(
-            (
-                (ues(match.group(1)), ues(match.group(2)))
-                for match in re.finditer(discrete_mapping_re, fx_string)
-            )
-        )
+        result = {
+            ues(match.group(1)): ues(match.group(2))
+            for match in re.finditer(discrete_mapping_re, fx_string)
+        }
         return kls(result)
 
 
 class PassthroughMapping(DiscreteMapping):
     def __init__(self, map_dict: dict[str, str]) -> None:
-        super(PassthroughMapping, self).__init__(map_dict)
+        super().__init__(map_dict)
 
     def transform(self, value: Scored) -> Scored:
         return self.map_dict.get(value, value)

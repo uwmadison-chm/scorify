@@ -1,10 +1,11 @@
-from __future__ import absolute_import, division
+import csv
+from pathlib import Path
 
 import pytest
-import csv
+
+from scorify.scripts import score_data
 
 from .base import from_subdir
-from scorify.scripts import score_data
 
 
 def run_score_data(scoresheet, data, output, sheet=None):
@@ -14,15 +15,15 @@ def run_score_data(scoresheet, data, output, sheet=None):
         from_subdir("input", data),
     ]
     if sheet:
-        args.append("--sheet={0}".format(sheet))
+        args.append(f"--sheet={sheet}")
     score_data.main(args)
 
 
 def run_test(scoresheet, data, expected):
     run_score_data(scoresheet, data, expected)
 
-    expected_content = open(from_subdir("input", expected)).read()
-    actual_content = open(from_subdir("output", expected)).read()
+    expected_content = Path(from_subdir("input", expected)).read_text()
+    actual_content = Path(from_subdir("output", expected)).read_text()
     assert actual_content == expected_content
 
 
@@ -50,7 +51,7 @@ def test_basic_integration():
 def test_scoresheet_error():
     with pytest.raises(SystemExit) as e:
         run_test("002_broken_scoresheet.csv", "001_data.csv", "001_expected.csv")
-        assert e.value.code == 1
+    assert e.value.code == 1
 
 
 def test_excel_integration():
@@ -62,14 +63,13 @@ def test_excel_specific_sheet():
 
 
 def test_excel_integration_error():
-    pytest.skip
     # Need to confirm that input with errors gets correctly handled in excel
     # land
     with pytest.raises(SystemExit) as e:
         run_excel_test(
             "004_broken_scoresheet.xlsx", "003_data.xlsx", "003_expected.csv"
         )
-        assert e.value.code == 1
+    assert e.value.code == 1
 
 
 def test_score_column_names():

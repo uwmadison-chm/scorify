@@ -1,5 +1,6 @@
 from pathlib import Path
-from pytest import fixture
+
+import pytest
 
 
 def from_this_dir(filename):
@@ -10,6 +11,6 @@ def from_subdir(subdir, filename):
     return str(Path(__file__).parent / subdir / filename)
 
 
-@fixture
+@pytest.fixture
 def test_path():
     return Path(__file__).parent

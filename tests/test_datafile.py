@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
@@ -110,7 +109,7 @@ def test_read_populates_header_data(
     df = datafile.Datafile(good_data, layout_section_with_skip, empty_rename_section)
     df.read()
     assert df.header == good_data[0]
-    assert df.data[0] == dict(zip(df.header, good_data[2]))
+    assert df.data[0] == dict(zip(df.header, good_data[2], strict=False))
 
 
 def test_read_populates_kept_data(
@@ -133,7 +132,7 @@ def test_read_deals_with_unicode(
     df = datafile.Datafile(unicode_data, layout_section_with_skip, empty_rename_section)
     df.read()
     assert df.header == unicode_data[0]
-    assert df.data[0] == dict(zip(df.header, unicode_data[2]))
+    assert df.data[0] == dict(zip(df.header, unicode_data[2], strict=False))
     assert df.data[2]["ppt"] == "🐢"
 
 
@@ -151,13 +150,13 @@ def test_read_handles_odd_lengths(
 def test_read_warns_on_ambiguous_columns_and_picks_last(
     data_with_duplicate_header, layout_section_no_skip, empty_rename_section
 ):
-    with pytest.warns(UserWarning):
-        df = datafile.Datafile(
-            data_with_duplicate_header, layout_section_no_skip, empty_rename_section
-        )
+    df = datafile.Datafile(
+        data_with_duplicate_header, layout_section_no_skip, empty_rename_section
+    )
+    with pytest.warns(UserWarning, match="Duplicates"):
         df.read()
-        assert len(df.data[0].values()) == len(df.header) - 1
-        assert df.data[0]["a"] == 3
+    assert len(df.data[0].values()) == len(df.header) - 1
+    assert df.data[0]["a"] == 3
 
 
 def test_rename_changes_headers(

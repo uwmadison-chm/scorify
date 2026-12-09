@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
@@ -23,23 +22,22 @@ Options:
   -v, --verbose        Print extra debugging output
 """
 
-import os
-import io
-import sys
-import logging
 import csv
+import logging
+import os
+import sys
 from collections.abc import Mapping
 from typing import Any, TextIO
 
 import openpyxl
+from docopt import docopt
+from schema import And, Or, Schema, SchemaError, Use
 
 import scorify
-from docopt import docopt
-from schema import Schema, Use, Or, And, SchemaError
-from scorify import scoresheet, datafile, scorer
+from scorify import datafile, scorer, scoresheet
+from scorify.excel_reader import ExcelReader
 from scorify.scorer import ScoredData
 from scorify.utils import RowReader, pp
-from scorify.excel_reader import ExcelReader
 
 logging.basicConfig(format="%(message)s")
 logger = logging.getLogger(__name__)
@@ -47,7 +45,7 @@ logger.setLevel(logging.INFO)
 
 
 def open_for_read(fname: str) -> TextIO:
-    return io.open(os.path.expanduser(fname), "r", encoding="utf-8-sig")
+    return open(os.path.expanduser(fname), encoding="utf-8-sig")
 
 
 def validate_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
@@ -102,7 +100,7 @@ def score_data(
     # First, read the scoresheet
     ss = scoresheet.Reader(scoresheet_data).read_into_scoresheet()
     if ss.has_errors():
-        logger.error("Errors in {0}:".format(scoresheet_file))
+        logger.error(f"Errors in {scoresheet_file}:")
         for err in ss.errors:
             logger.error(err)
         sys.exit(1)
@@ -137,7 +135,8 @@ def print_data(
     if output is None:
         out = csv.writer(sys.stdout, dialect=dialect)
     else:
-        outfile = open(output, "w")
+        # Never closed, and missing newline=""; see #52
+        outfile = open(output, "w")  # noqa: SIM115
         out = csv.writer(outfile, dialect=dialect)
 
     if header_map is None:
@@ -179,11 +178,11 @@ def main(argv: list[str]) -> None:
         logger.critical(err)
         sys.exit(1)
     except (scorer.ScoringError, scorer.TransformError) as err:
-        logger.critical("Error in score of {0}:".format(val["<scoresheet>"]))
+        logger.critical("Error in score of {}:".format(val["<scoresheet>"]))
         logger.critical(err)
         sys.exit(1)
     except scorer.AggregationError as err:
-        logger.critical("Error in measures of {0}:".format(val["<scoresheet>"]))
+        logger.critical("Error in measures of {}:".format(val["<scoresheet>"]))
         logger.critical(err)
         sys.exit(1)
 

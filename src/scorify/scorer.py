@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
-from __future__ import absolute_import
 
 from collections import defaultdict
 from collections.abc import Iterable, Iterator
@@ -18,7 +16,7 @@ ScoredRow = dict[str, Scored]
 NaN = float("nan")
 
 
-class ScoredData(object):
+class ScoredData:
     def __init__(
         self,
         header: list[str] | None = None,
@@ -45,7 +43,7 @@ class ScoredData(object):
         return out
 
     def known_measures(self) -> list[str]:
-        return [m for m in self.measure_columns.keys() if len(m.strip()) > 0]
+        return [m for m in self.measure_columns if len(m.strip()) > 0]
 
     def __len__(self) -> int:
         return len(self.data)
@@ -54,7 +52,7 @@ class ScoredData(object):
         return iter(self.data)
 
 
-class Scorer(object):
+class Scorer:
     @classmethod
     def score_name(kls, directive: Score) -> str:
         if directive.output_name:
@@ -91,7 +89,7 @@ class Scorer(object):
                 name = kls.score_name(d)
                 try:
                     kept[name] = k[d.column]
-                except KeyError as err:
+                except KeyError:
                     # No kept data for this column? No worries, just blank is fine
                     kept[name] = ""
 
@@ -107,7 +105,7 @@ class Scorer(object):
                         "transforms",
                         "Key not found: " + s.transform,
                         transform_section.known_transforms(),
-                    )
+                    ) from exc
 
                 name = kls.score_name(s)
                 sval: Scored
@@ -117,7 +115,9 @@ class Scorer(object):
                     try:
                         sval = tx.transform(r[s.column])
                     except KeyError as err:
-                        raise ScoringError("data columns", str(err), datafile.header)
+                        raise ScoringError(
+                            "data columns", str(err), datafile.header
+                        ) from err
                     except ValueError:
                         sval = NaN
                 scored[name] = sval
@@ -138,7 +138,7 @@ class Scorer(object):
                 except KeyError as exc:
                     raise AggregationError(
                         "measures", str(exc), scored_data.known_measures()
-                    )
+                    ) from exc
                 vals = [row[col] for col in cols]
                 try:
                     row[m.name] = m.agg_fx(vals)

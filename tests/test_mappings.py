@@ -1,16 +1,14 @@
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
-from __future__ import with_statement
 
 import pytest
 
 from scorify.mappings import (
-    Mapping,
+    DiscreteMapping,
     Identity,
     LinearMapping,
-    DiscreteMapping,
+    Mapping,
     MappingError,
     PassthroughMapping,
 )
@@ -86,9 +84,9 @@ def test_passthrough_mapping_transform():
 
 
 def test_mapping_types():
-    assert type(Mapping.from_string("")) == Identity
-    assert type(Mapping.from_string("i")) == Identity
-    assert type(Mapping.from_string("map(1:3,2:4)")) == LinearMapping
-    assert type(Mapping.from_string('discrete_map("a":"b")')) == DiscreteMapping
+    assert type(Mapping.from_string("")) is Identity
+    assert type(Mapping.from_string("i")) is Identity
+    assert type(Mapping.from_string("map(1:3,2:4)")) is LinearMapping
+    assert type(Mapping.from_string('discrete_map("a":"b")')) is DiscreteMapping
 
-    assert type(Mapping.from_string('passthrough_map("a":"b")')) == PassthroughMapping
+    assert type(Mapping.from_string('passthrough_map("a":"b")')) is PassthroughMapping
