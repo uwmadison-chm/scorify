@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from scorify.cli import run, score_data
-from scorify.errors import ScoresheetError
+from scorify.errors import AggregatorError, ScoresheetError
 
 from .base import from_subdir
 
@@ -127,3 +127,16 @@ def test_exclude_missing_column_exits_with_message(tmp_path, monkeypatch, caplog
         run(score_data.main)
     assert e.value.code == 1
     assert "Can't find 'PPT' in data columns" in caplog.text
+
+
+def test_ratio_with_wrong_number_of_values_is_an_error(tmp_path):
+    # Used to quietly give NaN for every row
+    scoresheet = tmp_path / "ss.csv"
+    scoresheet.write_text(
+        'layout,header\nlayout,data\nscore,ppt\nscore,q1,a\nmeasure,r,"ratio(a)"\n'
+    )
+    data = tmp_path / "data.csv"
+    data.write_text("ppt,q1\n1,3\n")
+    output = tmp_path / "out.csv"
+    with pytest.raises(AggregatorError, match=r"Can't compute r: ratio\(\) needs two"):
+        score_data.main([f"--output={output}", str(scoresheet), str(data)])
