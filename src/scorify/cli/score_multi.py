@@ -58,6 +58,7 @@ def score_multi(
     dry_run: bool,
     format_headers: bool,
     nans_as: str,
+    ignore_missing: bool = False,
 ) -> int:
     """Score each row of multi_csv. Returns the number of rows that failed."""
     failures = 0
@@ -71,7 +72,10 @@ def score_multi(
         logger.info(f"Scoring {data_filename} with {scoresheet_filename}")
         try:
             scored = api.score(
-                scoresheet_filename, data_filename, excel_sheet=sheet_num
+                scoresheet_filename,
+                data_filename,
+                excel_sheet=sheet_num,
+                ignore_missing=ignore_missing,
             )
             if dry_run:
                 logger.info(f"--dry-run: would have written to {output_filename}")
@@ -117,6 +121,12 @@ def main(argv: list[str]) -> None:
         metavar="STRING",
         help="print NaNs as this (default: NaN)",
     )
+    parser.add_argument(
+        "--ignore-missing",
+        action="store_true",
+        help="leave scored columns that aren't in the data blank, "
+        "instead of stopping with an error",
+    )
     args = parser.parse_args(argv)
     setup_logging(args)
     logger.debug(args)
@@ -136,6 +146,7 @@ def main(argv: list[str]) -> None:
             args.dry_run,
             args.format_headers,
             args.nans_as,
+            args.ignore_missing,
         )
     if failures:
         raise ScorifyError(f"{failures} file(s) could not be scored")
