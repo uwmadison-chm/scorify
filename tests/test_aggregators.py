@@ -87,6 +87,19 @@ def test_ratio_with_zero():
     assert math.isnan(aggregators.ag_ratio(ar))
 
 
+def test_ratio_with_strings():
+    # Untransformed columns arrive as strings (#47)
+    assert aggregators.ag_ratio(["1", "2"]) == 0.5
+
+
+def test_ratio_with_non_numeric():
+    # Scorer.add_measures turns ValueError into NaN
+    with pytest.raises(ValueError, match="could not convert"):
+        aggregators.ag_ratio(["a", "2"])
+    with pytest.raises(ValueError, match="could not convert"):
+        aggregators.ag_ratio(["", "2"])
+
+
 def test_max():
     ar = [1, 5, 2]
     assert aggregators.ag_max(ar) == 5

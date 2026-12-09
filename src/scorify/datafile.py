@@ -87,12 +87,7 @@ class Datafile:
             try:
                 exclude = any(e.excludes(row) for e in exclusion_section)
             except KeyError as exc:
-                # self.data is a list and has no header; see #48
-                raise ExclusionError(
-                    "data columns",
-                    str(exc),
-                    self.data.header,  # ty: ignore[missing-attribute]
-                ) from exc
+                raise ExclusionError("data columns", str(exc), self.header) from exc
             if not exclude:
                 new_data.append(row)
         self.data = new_data

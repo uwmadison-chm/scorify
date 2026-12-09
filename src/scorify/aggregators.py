@@ -139,8 +139,7 @@ def ag_ratio(values: Sequence[Scored]) -> float:
     if len(values) != 2:
         raise AggregatorError("ratio() needs two values")
     try:
-        # Fails on untransformed (str) values; see #47
-        return float(values[0] / float(values[1]))  # ty: ignore[unsupported-operator]
+        return float(values[0]) / float(values[1])
     except ZeroDivisionError:
         return NaN
 

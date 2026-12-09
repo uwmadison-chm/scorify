@@ -153,6 +153,29 @@ def test_scorer_does_ratio(scored_data_2, measures_with_ratio):
     assert scored_data_2.data[0]["ratio_happy"] == 9.0 / 4.0
 
 
+def test_scorer_ratio_of_untransformed_columns(data_1):
+    # No transforms, so scored values stay strings (#47)
+    scores = scoresheet.ScoreSection()
+    scores.append_from_strings(["happy1", "a"])
+    scores.append_from_strings(["sad1", "b"])
+    scored = scorer.Scorer.score(data_1, scoresheet.TransformSection(), scores)
+    measures = scoresheet.AggregatorSection()
+    measures.append_from_strings(["r", "ratio(a, b)"])
+    scorer.Scorer.add_measures(scored, measures)
+    assert scored.data[0]["r"] == 5.0 / 2.0
+
+
+def test_scorer_ratio_of_non_numeric_is_nan(data_with_bad):
+    scores = scoresheet.ScoreSection()
+    scores.append_from_strings(["happy1", "a"])
+    scores.append_from_strings(["sad1", "b"])
+    scored = scorer.Scorer.score(data_with_bad, scoresheet.TransformSection(), scores)
+    measures = scoresheet.AggregatorSection()
+    measures.append_from_strings(["r", "ratio(a, b)"])
+    scorer.Scorer.add_measures(scored, measures)
+    assert math.isnan(float(scored.data[0]["r"]))
+
+
 def test_scorer_minmax(scored_data_2, measures_with_minmax):
     scorer.Scorer.add_measures(scored_data_2, measures_with_minmax)
     assert scored_data_2.data[0]["min_emo"] == 2

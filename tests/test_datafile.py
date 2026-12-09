@@ -4,6 +4,7 @@
 import pytest
 
 from scorify import datafile, scoresheet
+from scorify.errors import ExclusionError
 
 
 @pytest.fixture
@@ -177,3 +178,15 @@ def test_apply_exclusions(
     df.apply_exclusions(exclude_section)
     assert len(df) == 2
     assert df[0]["ppt"] == "b"
+
+
+def test_apply_exclusions_missing_column(
+    good_data, layout_section_with_skip, empty_rename_section
+):
+    # Used to raise AttributeError (#48)
+    exclusions = scoresheet.ExcludeSection()
+    exclusions.append_from_strings(["PPT", "a"])
+    df = datafile.Datafile(good_data, layout_section_with_skip, empty_rename_section)
+    df.read()
+    with pytest.raises(ExclusionError, match="Can't find 'PPT' in data columns"):
+        df.apply_exclusions(exclusions)
