@@ -36,7 +36,6 @@ Options:
     -v, --verbose         Print extra debugging output
 """
 
-# We're going to use score_data to do the actual scoring
 import logging
 import sys
 from csv import DictReader
@@ -47,7 +46,9 @@ from docopt import docopt
 from schema import Schema, SchemaError, Use
 
 import scorify
-from scorify.scripts import score_data
+from scorify import api
+from scorify.errors import ScorifyError
+from scorify.files import open_output
 
 logging.basicConfig(format="%(message)s")
 logger = logging.getLogger(__name__)
@@ -99,36 +100,6 @@ def format_int_or_none(value: str | None, row: dict[str, str]) -> int | None:
     return int(value.format_map(row)) if value else None
 
 
-def score_single(
-    scoresheet_filename: Path, data_filename: Path, sheet_num: int | None
-) -> score_data.ScoredData:
-    with (
-        open(scoresheet_filename, encoding="utf-8-sig") as scoresheet_file,
-        open(data_filename, encoding="utf-8-sig") as data_file,
-    ):
-        return score_data.score_data(
-            # sheet_num is None when --sheet is blank
-            scoresheet_file,
-            data_file,
-            None,
-            "excel",
-            sheet_num,  # ty: ignore[invalid-argument-type]
-        )
-
-
-def format_and_print(
-    scored_data: score_data.ScoredData,
-    output_filename: Path,
-    format_headers: bool,
-    row: dict[str, str],
-    nans_as: str,
-) -> None:
-    header_formatter = row if format_headers else None
-    score_data.print_data(
-        scored_data, output_filename, nans_as, "excel", header_formatter
-    )
-
-
 def score_multi(
     multi_csv: TextIO,
     scoresheet: str,
@@ -138,25 +109,35 @@ def score_multi(
     dry_run: bool,
     format_headers: bool,
     nans_as: str,
-) -> None:
-    csv_reader = DictReader(multi_csv)
-    for row in csv_reader:
+) -> int:
+    """Score each row of multi_csv. Returns the number of rows that failed."""
+    failures = 0
+    for row in DictReader(multi_csv):
         logger.debug(f"Processing row: {row}")
         scoresheet_filename = Path(scoresheet.format_map(row)).expanduser()
         data_filename = Path(data.format_map(row)).expanduser()
         output_filename = Path(output.format_map(row)).expanduser()
-        sheet_num = format_int_or_none(sheet, row)
+        sheet_num = format_int_or_none(sheet, row) or 0
 
         logger.info(f"Scoring {data_filename} with {scoresheet_filename}")
         try:
-            scored = score_single(scoresheet_filename, data_filename, sheet_num)
-        except Exception as e:
-            logger.error(f"Error scoring {data_filename}: {e}")
-            continue
-        if dry_run:
-            logger.info(f"--dry-run: would have written to {output_filename}")
-        else:
-            format_and_print(scored, output_filename, format_headers, row, nans_as)
+            scored = api.score(
+                scoresheet_filename, data_filename, excel_sheet=sheet_num
+            )
+            if dry_run:
+                logger.info(f"--dry-run: would have written to {output_filename}")
+                continue
+            header_map = row if format_headers else None
+            with open_output(output_filename) as out:
+                api.write_scored(scored, out, nans_as, header_map=header_map)
+        except ScorifyError as e:
+            logger.error(f"Error scoring {data_filename}:\n{e}")
+            failures += 1
+        except Exception:
+            # A bug in scorify; show the traceback but keep going
+            logger.exception(f"Unexpected error scoring {data_filename}")
+            failures += 1
+    return failures
 
 
 def main(argv: list[str]) -> None:
@@ -166,10 +147,8 @@ def main(argv: list[str]) -> None:
         logger.setLevel(logging.WARNING)
     if val["--verbose"]:
         logger.setLevel(logging.DEBUG)
-    score_data.logger = logger
-
     logger.debug(f"validated arguments: {val}")
-    score_multi(
+    failures = score_multi(
         val["<multi_csv>"],
         val["<scoresheet>"],
         val["<data>"],
@@ -179,6 +158,9 @@ def main(argv: list[str]) -> None:
         val["--format-headers"],
         val["--nans-as"],
     )
+    if failures:
+        logger.error(f"{failures} file(s) could not be scored")
+        sys.exit(1)
 
 
 def entry_point() -> None:

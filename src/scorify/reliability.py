@@ -19,41 +19,28 @@ Options:
   -v, --verbose          Print extra debugging output
 """
 
-import csv
 import logging
-import os
 import sys
-from typing import Any, TextIO
+from typing import Any
 
 import numpy as np
-import openpyxl
 import pandas as pd
 import scipy as sp
 from docopt import docopt
 from schema import And, Or, Schema, SchemaError, Use
 
 import scorify
-from scorify import datafile, scoresheet
-from scorify.excel_reader import ExcelReader
-from scorify.utils import RowReader
-
-
-def open_for_read(fname: str) -> TextIO:
-    return open(os.path.expanduser(fname), encoding="utf-8-sig")
+from scorify import api
+from scorify.errors import ScorifyError
 
 
 def validate_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
     # schema's type hints reject valid Or/And arguments; #60 replaces schema
     s = Schema(
         {
-            "<scoresheet>": Use(open_for_read, error="Can't open scoresheet"),
-            "<datafile>": Use(open_for_read, error="Can't open datafile"),
             "--page-number": Use(int),
             "--output": str,
-            "--exclusions": Or(
-                None,  # ty: ignore[invalid-argument-type]
-                Use(open_for_read, error="Can't open exclusions"),  # ty: ignore[invalid-argument-type]
-            ),
+            "--exclusions": Or(str, None),  # ty: ignore[invalid-argument-type]
             "--dialect": And(
                 Use(str.lower),  # ty: ignore[invalid-argument-type]
                 lambda s: s in ["excel", "excel-tab"],
@@ -80,55 +67,15 @@ def parse_arguments(argv: list[str] | None = None) -> dict[str, Any]:
 
 def main() -> None:
     logging.basicConfig(format="%(message)s", stream=sys.stderr, level=logging.INFO)
-    compute_reliability(parse_arguments())
+    main_test(sys.argv[1:])
 
 
 def main_test(test_args: list[str]) -> None:
-    compute_reliability(parse_arguments(test_args))
-
-
-def read_data(input_filename: TextIO, dialect: str, page_number: int = 0) -> RowReader:
-    if input_filename.name.endswith("xls") or input_filename.name.endswith("xlsx"):
-        workbook = openpyxl.load_workbook(input_filename)
-        workbook_page = workbook[workbook.sheetnames[page_number]]
-        return ExcelReader(workbook_page)
-    else:
-        return csv.reader(input_filename, dialect=dialect)
-
-
-def load_scoresheet(filename: TextIO, dialect: str) -> scoresheet.Scoresheet:
-    raw_data = read_data(filename, dialect)
-    sheet = scoresheet.Reader(raw_data).read_into_scoresheet()
-    if sheet.has_errors():
-        logging.error(f"Errors in {filename}:")
-        for err in sheet.errors:
-            logging.error(err)
+    try:
+        compute_reliability(parse_arguments(test_args))
+    except ScorifyError as err:
+        logging.error(err)
         sys.exit(1)
-    return sheet
-
-
-def load_datafile(
-    filename: TextIO,
-    dialect: str,
-    page_number: int,
-    exclusions: TextIO | None,
-    sheet: scoresheet.Scoresheet,
-) -> datafile.Datafile:
-    raw_data = read_data(filename, dialect, page_number)
-    data = datafile.Datafile(raw_data, sheet.layout_section, sheet.rename_section)
-    data.read()
-    if exclusions is not None:
-        exclusions_data = read_data(exclusions, dialect=dialect)
-        exclusions_scoresheet = scoresheet.Reader(
-            exclusions_data
-        ).read_into_scoresheet()
-        try:
-            data.apply_exclusions(exclusions_scoresheet.exclude_section)
-        except datafile.ExclusionError as err:
-            logging.critical(f"Error in exclusions of {exclusions}:")
-            logging.critical(err)
-            sys.exit(1)
-    return data
 
 
 def get_alpha(df: pd.DataFrame) -> float:
@@ -208,14 +155,14 @@ def compute_reliability(arguments: dict[str, Any]) -> None:
     # process inputs
     validated = validate_arguments(arguments)
     logging.debug(validated)
-    sheet = load_scoresheet(validated["<scoresheet>"], validated["--dialect"])
+    sheet = api.load_scoresheet(validated["<scoresheet>"], validated["--dialect"])
     id_name = sheet.score_section.participant_id_column_name
-    raw_data = load_datafile(
+    raw_data = api.load_data(
         validated["<datafile>"],
+        sheet,
         validated["--dialect"],
         validated["--page-number"],
         validated["--exclusions"],
-        sheet,
     ).data
 
     # load the data indo a pandas dataframe

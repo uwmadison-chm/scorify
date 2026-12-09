@@ -4,6 +4,8 @@
 import re
 from typing import Self
 
+from scorify.errors import MappingError
+
 """
 A set (right now, just two) of functions that can transform cells in input
 files.
@@ -145,7 +147,3 @@ class PassthroughMapping(DiscreteMapping):
 
     def transform(self, value: Scored) -> Scored:
         return self.map_dict.get(value, value)
-
-
-class MappingError(ValueError):
-    pass
