@@ -17,6 +17,8 @@ from scorify.mappings import Scored
 # An aggregator condenses a measure's scored values into one value
 AggregatorFx = Callable[[Sequence[Scored]], Scored]
 
+logger = logging.getLogger(__name__)
+
 NaN = float("nan")
 
 expr_re = re.compile(
@@ -105,7 +107,7 @@ def ag_mean_imputed(values: Sequence[Scored | None]) -> float:
     try:
         with_imputed = impute_mean(values)
         mean_val = ag_mean(with_imputed)
-        logging.debug(f"mean({with_imputed}): {mean_val}")
+        logger.debug(f"mean({with_imputed}): {mean_val}")
         return mean_val
     except ZeroDivisionError:
         return NaN
@@ -115,7 +117,7 @@ def ag_sum_imputed(values: Sequence[Scored | None]) -> float:
     try:
         with_imputed = impute_mean(values)
         sum_val = ag_sum(with_imputed)
-        logging.debug(f"sum({with_imputed}): {sum_val}")
+        logger.debug(f"sum({with_imputed}): {sum_val}")
         return sum_val
     except ZeroDivisionError:
         return NaN

@@ -9,11 +9,13 @@ in a scoresheet.LayoutSection, which tells you where data and header sections
 are.
 """
 
-import warnings
+import logging
 from collections.abc import Iterable, Iterator
 
 from scorify.errors import ExclusionError
 from scorify.scoresheet import ExcludeSection, LayoutSection, RenameSection
+
+logger = logging.getLogger(__name__)
 
 # One line of data, keyed by column name
 Row = dict[str, str]
@@ -59,11 +61,7 @@ class Datafile:
                     elif x != "":
                         seen.add(x)
                 if len(duplicates) > 0:
-                    warnings.warn(
-                        f"Duplicates {duplicates} in header {self.header}",
-                        UserWarning,
-                        stacklevel=2,
-                    )
+                    logger.warning(f"Duplicates {duplicates} in header {self.header}")
             elif line_type == "keep":
                 self.append_keep(line)
             else:
