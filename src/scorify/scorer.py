@@ -6,7 +6,12 @@ from collections.abc import Iterable, Iterator
 
 from scorify.datafile import Datafile
 from scorify.directives import Score
-from scorify.errors import AggregationError, ScoringError, TransformError
+from scorify.errors import (
+    AggregationError,
+    AggregatorError,
+    ScoringError,
+    TransformError,
+)
 from scorify.mappings import Scored
 from scorify.scoresheet import AggregatorSection, ScoreSection, TransformSection
 
@@ -142,5 +147,9 @@ class Scorer:
                 vals = [row[col] for col in cols]
                 try:
                     row[m.name] = m.agg_fx(vals)
+                except AggregatorError as err:
+                    # A scoresheet mistake, like ratio() of three columns.
+                    # AggregatorError is a ValueError, so catch it first.
+                    raise AggregatorError(f"Can't compute {m.name}: {err}") from err
                 except ValueError:
                     row[m.name] = NaN

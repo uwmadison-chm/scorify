@@ -41,9 +41,6 @@ nosetests.xml
 # Hidden virtualenv
 .venv
 
-# Test output
-tests/output
-
 # Dumb libreoffice temp files
 *.xlsx#
 
