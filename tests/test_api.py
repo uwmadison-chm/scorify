@@ -63,3 +63,13 @@ def test_missing_column_message_is_readable(tmp_path):
     message = str(e.value)
     assert message == "Can't find 'q9' in data columns.\nPossible values: ppt, q1"
     assert isinstance(e.value, ScorifyError)
+
+
+def test_load_exclusions_from_file_with_only_exclude_lines(tmp_path):
+    path = tmp_path / "exclusions.csv"
+    path.write_text("exclude,ppt,9999\nexclude,ppt,0000\n")
+    exclusions = api.load_exclusions(path)
+    assert [(e.column, e.value) for e in exclusions] == [
+        ("ppt", "9999"),
+        ("ppt", "0000"),
+    ]
