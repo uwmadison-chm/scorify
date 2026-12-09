@@ -5,6 +5,7 @@ from collections.abc import Iterator, KeysView
 from typing import Generic, TypeVar
 
 from scorify import directives, mappings
+from scorify.errors import SectionError
 from scorify.utils import RowReader
 
 D = TypeVar("D")
@@ -79,10 +80,6 @@ class Reader:
             for err in sheet.layout_section.errors:
                 sheet.add_error(err)
         return sheet
-
-
-class SectionError(ValueError):
-    pass
 
 
 class Section(Generic[D]):

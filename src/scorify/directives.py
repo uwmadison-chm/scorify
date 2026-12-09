@@ -2,6 +2,7 @@
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
 from scorify import aggregators, mappings
+from scorify.errors import DirectiveError
 from scorify.mappings import Scored
 
 """
@@ -174,7 +175,3 @@ class Aggregator:
             raise DirectiveError(str(exc)) from exc
 
         super().__init__()
-
-
-class DirectiveError(ValueError):
-    pass

@@ -11,6 +11,7 @@ import math
 import re
 from collections.abc import Callable, Sequence
 
+from scorify.errors import AggregatorError
 from scorify.mappings import Scored
 
 # An aggregator condenses a measure's scored values into one value
@@ -148,7 +149,3 @@ def ag_max(values: Sequence[Scored]) -> float:
 
 def ag_min(values: Sequence[Scored]) -> float:
     return min([float(v) for v in values])
-
-
-class AggregatorError(ValueError):
-    pass

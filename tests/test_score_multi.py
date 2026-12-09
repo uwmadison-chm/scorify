@@ -2,6 +2,8 @@ import pytest
 
 from scorify.scripts import score_multi
 
+from .base import from_subdir
+
 
 def test_help(capsys):
     with pytest.raises(SystemExit):
@@ -37,3 +39,22 @@ def test_success(pytestconfig, tmp_path):
 
 
 # More tests??
+
+
+def test_bad_scoresheet_does_not_stop_the_batch(tmp_path, caplog):
+    inputs = from_subdir("input", "")
+    multi = tmp_path / "multi.csv"
+    multi.write_text(
+        "id,ss,data\n"
+        "1,002_broken_scoresheet.csv,001_data.csv\n"
+        "2,001_scoresheet.csv,001_data.csv\n"
+    )
+    out = tmp_path / "out{id}.csv"
+    with pytest.raises(SystemExit) as e:
+        score_multi.main(
+            [str(multi), f"{inputs}/{{ss}}", f"{inputs}/{{data}}", str(out)]
+        )
+    assert e.value.code == 1
+    assert "Line 12" in caplog.text
+    assert not (tmp_path / "out1.csv").exists()
+    assert (tmp_path / "out2.csv").exists()

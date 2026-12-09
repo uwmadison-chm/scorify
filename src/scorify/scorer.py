@@ -6,7 +6,7 @@ from collections.abc import Iterable, Iterator
 
 from scorify.datafile import Datafile
 from scorify.directives import Score
-from scorify.errors import HaystackError
+from scorify.errors import AggregationError, ScoringError, TransformError
 from scorify.mappings import Scored
 from scorify.scoresheet import AggregatorSection, ScoreSection, TransformSection
 
@@ -144,15 +144,3 @@ class Scorer:
                     row[m.name] = m.agg_fx(vals)
                 except ValueError:
                     row[m.name] = NaN
-
-
-class TransformError(HaystackError):
-    pass
-
-
-class ScoringError(HaystackError):
-    pass
-
-
-class AggregationError(HaystackError):
-    pass

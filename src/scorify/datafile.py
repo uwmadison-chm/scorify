@@ -12,7 +12,7 @@ are.
 import warnings
 from collections.abc import Iterable, Iterator
 
-from scorify.errors import HaystackError
+from scorify.errors import ExclusionError
 from scorify.scoresheet import ExcludeSection, LayoutSection, RenameSection
 
 # One line of data, keyed by column name
@@ -107,7 +107,3 @@ class Datafile:
 
     def __getitem__(self, item: int) -> Row:
         return self.data[item]
-
-
-class ExclusionError(HaystackError):
-    pass
