@@ -76,6 +76,8 @@ class Reader:
                 mappings.MappingError,
             ) as exc:
                 sheet.add_error(f"Line {self.data.line_num}: {exc!s}")
+        for err in sheet.score_section.errors:
+            sheet.add_error(err)
         if not sheet.layout_section.is_valid():
             for err in sheet.layout_section.errors:
                 sheet.add_error(err)
@@ -124,8 +126,7 @@ class LayoutSection(Section[directives.Layout]):
         if len(datas) < 1:
             self.errors.append("You must have one data in your layout")
 
-        last_entry = self.directives[-1]
-        if last_entry.info != "data":
+        if self.directives and self.directives[-1].info != "data":
             self.errors.append("Data needs to come last in your layout")
 
         return len(self.errors) == 0
@@ -238,7 +239,8 @@ class ScoreSection(Section[directives.Score]):
         transform = ""
         output_name = None
         if self.participant_id_column_name is None:
-            if len(string_list) != 1:
+            # Scoresheets often have trailing empty cells, so ignore those
+            if any(string_list[1:]):
                 self.errors.append(
                     "first score row should contain only the name of the "
                     "participant id column"
