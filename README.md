@@ -1,6 +1,6 @@
 # Scorify: A simple tool for scoring psychological self-report questionnaires.
 
-[![DOI](https://zenodo.org/badge/16382827.svg)](https://zenodo.org/badge/latestdoi/16382827)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25023990.svg)](https://doi.org/10.5281/zenodo.25023990)
 
 ## Project status note (2026-12-09)
 
