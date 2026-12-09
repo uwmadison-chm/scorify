@@ -28,12 +28,16 @@ The version lives only in `pyproject.toml`. `scorify.__version__` and `--version
 
 1. Bump the version: `uv version 2026.12.09` (this updates `pyproject.toml` and `uv.lock`).
 2. Commit and push to `main`, and wait for CI to pass.
-3. Tag that commit with the same version and push the tag:
+3. On GitHub, create a release (Releases → Draft a new release) with a new tag named for the version, e.g. `2026.12.09`, targeting that commit, and publish it. Or from the command line:
 
-        git tag 2026.12.09
-        git push origin 2026.12.09
+        gh release create 2026.12.09 --generate-notes
 
-Pushing the tag runs `.github/workflows/publish-pypi.yml`. It checks that the tag matches the package version (as PEP 440 versions, so `2026.12.09` matches `2026.12.9`; a leading `v` is also accepted), runs the tests, builds, and publishes to PyPI with trusted publishing. Note that PyPI and `--version` show the normalized form, `2026.12.9`.
+Publishing the release does two things:
+
+- It runs `.github/workflows/publish-pypi.yml`, which checks that the tag matches the package version (as PEP 440 versions, so `2026.12.09` matches `2026.12.9`; a leading `v` is also accepted), runs the tests, builds, and publishes to PyPI with trusted publishing. PyPI and `--version` show the normalized form, `2026.12.9`.
+- Zenodo archives the release and mints a new DOI version. Zenodo takes author and title metadata from `CITATION.cff`.
+
+Pushing a bare tag without creating a release does neither.
 
 ## Type checking
 

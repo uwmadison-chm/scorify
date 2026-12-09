@@ -1,8 +1,10 @@
 name: Publish to PyPI
 
+# Runs when a GitHub release is published. Zenodo archives releases too, so
+# publishing a release (which also creates its tag) updates both.
 on:
-  push:
-    tags: ["v*", "[0-9]*"]
+  release:
+    types: [published]
 
 jobs:
   publish:
