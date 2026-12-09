@@ -1,7 +1,0 @@
-pytest
-ipython
-docopt
-schema
-openpyxl
-numpy
-pandas

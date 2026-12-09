@@ -1,0 +1,30 @@
+name: Publish to PyPI
+
+on:
+  push:
+    tags: ["v*", "[0-9]*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - name: Check tag matches package version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg="$(uv version --short)"
+          if [ "$tag" != "$pkg" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pyproject version $pkg"
+            exit 1
+          fi
+      - name: Test
+        run: uv run --locked pytest
+      - name: Build
+        run: uv build
+      - name: Publish
+        run: uv publish
