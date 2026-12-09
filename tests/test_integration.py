@@ -1,9 +1,11 @@
 import csv
+import sys
 from pathlib import Path
 
 import pytest
 
-from scorify.scripts import score_data
+from scorify.cli import run, score_data
+from scorify.errors import ScoresheetError
 
 from .base import from_subdir
 
@@ -49,9 +51,18 @@ def test_basic_integration():
 
 
 def test_scoresheet_error():
-    with pytest.raises(SystemExit) as e:
+    with pytest.raises(ScoresheetError):
         run_test("002_broken_scoresheet.csv", "001_data.csv", "001_expected.csv")
+
+
+def test_errors_exit_with_status_1(monkeypatch, caplog):
+    scoresheet = from_subdir("input", "002_broken_scoresheet.csv")
+    data = from_subdir("input", "001_data.csv")
+    monkeypatch.setattr(sys, "argv", ["score_data", scoresheet, data])
+    with pytest.raises(SystemExit) as e:
+        run(score_data.main)
     assert e.value.code == 1
+    assert "Line 12" in caplog.text
 
 
 def test_excel_integration():
@@ -65,11 +76,10 @@ def test_excel_specific_sheet():
 def test_excel_integration_error():
     # Need to confirm that input with errors gets correctly handled in excel
     # land
-    with pytest.raises(SystemExit) as e:
+    with pytest.raises(ScoresheetError):
         run_excel_test(
             "004_broken_scoresheet.xlsx", "003_data.xlsx", "003_expected.csv"
         )
-    assert e.value.code == 1
 
 
 def test_score_column_names():

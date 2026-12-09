@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
@@ -19,69 +18,19 @@ will also be similarly formatted, so you can, for example, use the same
 scoresheet to score data for multiple events.
 
 Unlike score_data, score_multi does not support writing to STDOUT.
-
-Usage:
-    score_multi [options] <multi_csv> <scoresheet> <data> <output>
-    score_multi -h | --help
-
-Options:
-    -h --help             Show this screen
-    --version             Show version
-    --dry-run             Don't actually write any output
-    --sheet=<num>         If using an Excel datafile as input, what sheet
-                          should we use? Indexed from 0. [default: 0]
-    --no-format-headers   Don't do string replacement in output headers
-    --nans-as=<string>    Print NaNs as this [default: NaN]
-    -q --quiet            Only print errors
-    -v, --verbose         Print extra debugging output
 """
 
 import logging
-import sys
 from csv import DictReader
 from pathlib import Path
-from typing import Any, TextIO
+from typing import TextIO
 
-from docopt import docopt
-from schema import Schema, SchemaError, Use
-
-import scorify
 from scorify import api
-from scorify.errors import ScorifyError
+from scorify.cli import make_parser, run, setup_logging
+from scorify.errors import FileError, ScorifyError
 from scorify.files import open_output
 
-logging.basicConfig(format="%(message)s")
 logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
-
-
-def open_for_read(fname: str) -> TextIO:
-    return Path(fname).expanduser().open("r", encoding="utf-8-sig")
-
-
-def validate_arguments(args: dict[str, Any]) -> dict[str, Any]:
-    s = Schema(
-        {
-            "<multi_csv>": Use(open_for_read),
-            "<scoresheet>": str,
-            "<data>": str,
-            "<output>": str,
-            "--sheet": str,
-            "--nans-as": str,
-            "--dry-run": bool,
-            "--no-format-headers": bool,
-            "--quiet": bool,
-            "--verbose": bool,
-            str: object,  # Ignore extras
-        }
-    )
-    try:
-        validated = s.validate(args)
-    except SchemaError as e:
-        logger.error(f"Error: {e}")
-        sys.exit(1)
-    validated["--format-headers"] = not validated["--no-format-headers"]
-    return validated
 
 
 def format_str_or_none(value: str | None, row: dict[str, str]) -> str | None:
@@ -141,30 +90,59 @@ def score_multi(
 
 
 def main(argv: list[str]) -> None:
-    args = docopt(__doc__, argv, version=f"Scorify {scorify.__version__}")
-    val = validate_arguments(args)
-    if val["--quiet"]:
-        logger.setLevel(logging.WARNING)
-    if val["--verbose"]:
-        logger.setLevel(logging.DEBUG)
-    logger.debug(f"validated arguments: {val}")
-    failures = score_multi(
-        val["<multi_csv>"],
-        val["<scoresheet>"],
-        val["<data>"],
-        val["<output>"],
-        val["--sheet"],
-        val["--dry-run"],
-        val["--format-headers"],
-        val["--nans-as"],
+    parser = make_parser("score_multi", __doc__ or "")
+    parser.add_argument("multi_csv", help="CSV file with one row per scoring command")
+    parser.add_argument("scoresheet", help="scoresheet path template")
+    parser.add_argument("data", help="data file path template")
+    parser.add_argument("output", help="output file path template")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="don't actually write any output"
     )
+    parser.add_argument(
+        "--sheet",
+        default="0",
+        metavar="NUM",
+        help="for Excel data files, which sheet to use, counting from 0; "
+        "may be a template (default: 0)",
+    )
+    parser.add_argument(
+        "--no-format-headers",
+        dest="format_headers",
+        action="store_false",
+        help="don't do string replacement in output headers",
+    )
+    parser.add_argument(
+        "--nans-as",
+        default="NaN",
+        metavar="STRING",
+        help="print NaNs as this (default: NaN)",
+    )
+    args = parser.parse_args(argv)
+    setup_logging(args)
+    logger.debug(args)
+
+    multi_path = Path(args.multi_csv).expanduser()
+    try:
+        multi_csv = multi_path.open(encoding="utf-8-sig", newline="")
+    except OSError as err:
+        raise FileError(f"Can't open {multi_path}: {err.strerror}") from err
+    with multi_csv:
+        failures = score_multi(
+            multi_csv,
+            args.scoresheet,
+            args.data,
+            args.output,
+            args.sheet,
+            args.dry_run,
+            args.format_headers,
+            args.nans_as,
+        )
     if failures:
-        logger.error(f"{failures} file(s) could not be scored")
-        sys.exit(1)
+        raise ScorifyError(f"{failures} file(s) could not be scored")
 
 
 def entry_point() -> None:
-    main(sys.argv[1:])
+    run(main)
 
 
 if __name__ == "__main__":

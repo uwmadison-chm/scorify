@@ -300,7 +300,5 @@ Scorify was written by Nate Vack <njvack@wisc.edu> and Dan Fitch <dfitch@wisce.d
 
 Scorify uses several excellent libraries:
 
-* [docopt](https://github.com/docopt/docopt)
-* [schema](https://github.com/halst/schema)
 * [openpyxl](https://openpyxl.readthedocs.io/)
 
