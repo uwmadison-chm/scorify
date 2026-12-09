@@ -3,8 +3,8 @@
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 from __future__ import absolute_import
 
-from scorify import mappings
-from scorify import aggregators
+from scorify import aggregators, mappings
+from scorify.mappings import Scored
 
 """
 Directives define operations we'll be performing on our input data files.
@@ -43,7 +43,7 @@ class Layout(object):
     layout data
     """
 
-    def __init__(self, info):
+    def __init__(self, info: str) -> None:
         info_lower = info.strip().lower()
         if info_lower not in set(["header", "data", "skip", "keep"]):
             raise DirectiveError("Didn't understand layout {0!r}".format(info))
@@ -62,7 +62,7 @@ class Rename(object):
     we know column names.
     """
 
-    def __init__(self, original_name, new_name):
+    def __init__(self, original_name: str, new_name: str) -> None:
         self.original_name = str(original_name)
         self.new_name = str(new_name)
         if len(self.original_name) == 0:
@@ -72,7 +72,7 @@ class Rename(object):
         if self.original_name == self.new_name:
             raise DirectiveError("Can't rename a column to its original name.")
 
-    def conflicts_with(self, other):
+    def conflicts_with(self, other: "Rename") -> bool:
         return (
             self.original_name == other.original_name
             or self.original_name == other.new_name
@@ -80,7 +80,7 @@ class Rename(object):
             or self.new_name == other.original_name
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "rename %s %s" % (self.original_name, self.new_name)
 
 
@@ -93,12 +93,12 @@ class Exclude(object):
     would exclude a line in the input file where PARTICIPANT equales 001-1234.
     """
 
-    def __init__(self, column, value):
+    def __init__(self, column: str, value: str) -> None:
         self.column = column
         self.value = value.strip()
         super(Exclude, self).__init__()
 
-    def excludes(self, row):
+    def excludes(self, row: dict[str, str]) -> bool:
         return str(row[self.column]).strip() == self.value
 
 
@@ -113,14 +113,15 @@ class Transform(object):
     If the third parameter is not specified, the identity mapping is assumed.
     """
 
-    def __init__(self, name, fx_def):
+    def __init__(self, name: str, fx_def: str) -> None:
         self.name = name
         self.fx_def = fx_def
         self.mapping = mappings.Mapping.from_string(fx_def)
         super(Transform, self).__init__()
 
-    def transform(self, value):
-        return self.mapping.transform(value)
+    def transform(self, value: Scored) -> Scored:
+        # mapping is None for unrecognized functions; see #46
+        return self.mapping.transform(value)  # ty: ignore[missing-union-attribute]
 
 
 class Score(object):
@@ -141,7 +142,13 @@ class Score(object):
         score DATA_COLUMN MEASURE_1 reverse AwesomeReversed
     """
 
-    def __init__(self, column, measure_name, transform=None, output_name=None):
+    def __init__(
+        self,
+        column: str,
+        measure_name: str,
+        transform: str = "",
+        output_name: str | None = None,
+    ) -> None:
         self.column = column
         self.measure_name = measure_name
         self.transform = transform
@@ -157,7 +164,7 @@ class Aggregator(object):
     measure MEASURE_1_MEAN mean(MEASURE_1)
     """
 
-    def __init__(self, name, aggregation_expr):
+    def __init__(self, name: str, aggregation_expr: str) -> None:
         self.name = name
         self.aggregation_expr = aggregation_expr
         try:

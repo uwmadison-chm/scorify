@@ -22,6 +22,14 @@ jobs:
       - name: Test
         run: uv run --locked pytest
 
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - name: Type check
+        run: uv run --locked ty check
+
   test-lowest:
     name: test (lowest direct dependencies)
     runs-on: ubuntu-latest

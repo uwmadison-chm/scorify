@@ -4,20 +4,37 @@
 from __future__ import absolute_import
 
 from collections import defaultdict
+from collections.abc import Iterable, Iterator
+
+from scorify.datafile import Datafile
+from scorify.directives import Score
 from scorify.errors import HaystackError
+from scorify.mappings import Scored
+from scorify.scoresheet import AggregatorSection, ScoreSection, TransformSection
+
+# One line of scored output, keyed by output column name
+ScoredRow = dict[str, Scored]
 
 NaN = float("nan")
 
 
 class ScoredData(object):
-    def __init__(self, header=None, keep=None, data=None, measure_columns=None):
+    def __init__(
+        self,
+        header: list[str] | None = None,
+        keep: list[dict[str, str]] | None = None,
+        data: list[ScoredRow] | None = None,
+        measure_columns: dict[str, list[str]] | None = None,
+    ) -> None:
         self.header = header or []
         self.data = data or []
         self.keep = keep or []
-        self.measure_columns = measure_columns or defaultdict(list)
+        self.measure_columns: dict[str, list[str]] = measure_columns or defaultdict(
+            list
+        )
 
-    def columns_for(self, measure_list):
-        out = []
+    def columns_for(self, measure_list: Iterable[str]) -> list[str]:
+        out: list[str] = []
         for name in measure_list:
             if name in self.measure_columns:
                 out.extend(self.measure_columns[name])
@@ -27,19 +44,19 @@ class ScoredData(object):
                 raise KeyError(name)
         return out
 
-    def known_measures(self):
+    def known_measures(self) -> list[str]:
         return [m for m in self.measure_columns.keys() if len(m.strip()) > 0]
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.data)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[ScoredRow]:
         return iter(self.data)
 
 
 class Scorer(object):
     @classmethod
-    def score_name(kls, directive):
+    def score_name(kls, directive: Score) -> str:
         if directive.output_name:
             return directive.output_name
         name = directive.column
@@ -50,20 +67,26 @@ class Scorer(object):
         return name
 
     @classmethod
-    def make_measure_columns(kls, score_section):
-        mc = defaultdict(list)
+    def make_measure_columns(kls, score_section: ScoreSection) -> dict[str, list[str]]:
+        mc: dict[str, list[str]] = defaultdict(list)
         for d in score_section.directives:
             mc[d.measure_name].append(kls.score_name(d))
         return mc
 
     @classmethod
-    def score(kls, datafile, transform_section, score_section, ignore_missing=False):
+    def score(
+        kls,
+        datafile: Datafile,
+        transform_section: TransformSection,
+        score_section: ScoreSection,
+        ignore_missing: bool = False,
+    ) -> ScoredData:
         out = ScoredData()
         out.header = [kls.score_name(d) for d in score_section.directives]
         out.measure_columns = kls.make_measure_columns(score_section)
 
         for k in datafile.keep:
-            kept = {}
+            kept: dict[str, str] = {}
             for d in score_section.directives:
                 name = kls.score_name(d)
                 try:
@@ -75,7 +98,7 @@ class Scorer(object):
             out.keep.append(kept)
 
         for r in datafile.data:
-            scored = {}
+            scored: ScoredRow = {}
             for s in score_section.directives:
                 try:
                     tx = transform_section[s.transform]
@@ -87,6 +110,7 @@ class Scorer(object):
                     )
 
                 name = kls.score_name(s)
+                sval: Scored
                 if ignore_missing and s.column not in r:
                     sval = ""
                 else:
@@ -102,7 +126,9 @@ class Scorer(object):
         return out
 
     @classmethod
-    def add_measures(kls, scored_data, aggregatror_section):
+    def add_measures(
+        kls, scored_data: ScoredData, aggregatror_section: AggregatorSection
+    ) -> None:
         for m in aggregatror_section.directives:
             scored_data.header.append(m.name)
         for row in scored_data.data:

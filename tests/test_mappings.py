@@ -43,10 +43,10 @@ def test_mapping_fails_with_small_inrange():
 
 def test_mapping_fails_with_letter_ranges():
     with pytest.raises(MappingError):
-        LinearMapping(("a", 1), (1, 5))
+        LinearMapping(("a", 1), (1, 5))  # ty: ignore[invalid-argument-type]
 
     with pytest.raises(MappingError):
-        LinearMapping((1, 5), ("a", 1))
+        LinearMapping((1, 5), ("a", 1))  # ty: ignore[invalid-argument-type]
 
 
 def test_linear_mapping_from_string():
