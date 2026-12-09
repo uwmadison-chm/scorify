@@ -2,6 +2,7 @@ import io
 
 import numpy as np
 import pandas as pd
+import scipy as sp
 
 from scorify import reliability
 
@@ -95,3 +96,71 @@ def test_make_row_writes_to_out():
     out = io.StringIO()
     reliability.make_row("m", df, out)
     assert out.getvalue().split() == ["m", "2.1667", "1.0672", "0.9474"]
+
+
+SCORESHEET = """\
+layout,header
+layout,data
+score,ppt
+score,q1,anx
+score,q2,anx,rev
+score,q3,anx
+score,q1,pair
+score,q3,pair
+transform,rev,"map(1:5,5:1)"
+measure,anx_mean,mean(anx)
+"""
+
+DATA = """\
+ppt,q1,q2,q3
+1,1,5,2
+2,2,4,1
+3,4,2,5
+4,5,1,4
+5,3,3,3
+6,2,5,1
+,,,
+7,3,,2
+"""
+
+
+def run_reliability(tmp_path, **kwargs):
+    scoresheet = tmp_path / "scoresheet.csv"
+    scoresheet.write_text(SCORESHEET)
+    data = tmp_path / "data.csv"
+    data.write_text(DATA)
+    out = io.StringIO()
+    reliability.compute_reliability(scoresheet, data, out=out, **kwargs)
+    return [line.split() for line in out.getvalue().splitlines() if line.strip()]
+
+
+def test_compute_reliability_applies_transforms(tmp_path):
+    rows = run_reliability(tmp_path)
+    # q2 is reverse-scored, so the three anx items agree closely
+    assert rows[:8] == [
+        ["mean", "stdev", "alpha"],
+        ["anx", "2.7222", "1.4455", "0.9530"],
+        ["omit", "q1", "2.6667", "1.4907", "0.9189"],
+        ["omit", "q2", "2.7500", "1.4216", "0.8889"],
+        ["omit", "q3", "2.7500", "1.4216", "0.9825"],
+        ["pair", "2.7500", "1.4216", "0.8889"],
+        ["omit", "q1", "2.6667", "1.4907", "1.0000"],
+        ["omit", "q3", "2.8333", "1.3437", "1.0000"],
+    ]
+    # participant 7 is missing q2, so list-wise deletion drops them
+    assert rows[8] == ["participant", "measure", "mahalanobis", "p"]
+    assert [r[0] for r in rows[9:]] == ["1", "2", "3", "4", "5", "6"] * 2
+
+
+def test_compute_reliability_mahalanobis_df_is_item_count(tmp_path):
+    rows = run_reliability(tmp_path)
+    for _participant, measure, mahal, p in rows[9:]:
+        n_items = {"anx": 3, "pair": 2}[measure]
+        expected = 1 - sp.stats.chi2.cdf(float(mahal), n_items)
+        assert abs(float(p) - expected) < 0.0001
+
+
+def test_compute_reliability_imputation_keeps_incomplete_rows(tmp_path):
+    rows = run_reliability(tmp_path, imputation=True)
+    participants = [r[0] for r in rows[9:]]
+    assert participants == ["1", "2", "3", "4", "5", "6", "7"] * 2
