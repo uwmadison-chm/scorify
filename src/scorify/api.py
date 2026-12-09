@@ -64,11 +64,18 @@ def score(
     exclusions_path: PathLike | None = None,
     dialect: str = "excel",
     excel_sheet: int = 0,
+    ignore_missing: bool = False,
 ) -> ScoredData:
-    """Score a data file with a scoresheet."""
+    """
+    Score a data file with a scoresheet. If ignore_missing is True, scored
+    columns that aren't in the data file are left blank instead of raising
+    ScoringError.
+    """
     sheet = load_scoresheet(scoresheet_path, dialect)
     data = load_data(data_path, sheet, dialect, excel_sheet, exclusions_path)
-    scored = Scorer.score(data, sheet.transform_section, sheet.score_section)
+    scored = Scorer.score(
+        data, sheet.transform_section, sheet.score_section, ignore_missing
+    )
     Scorer.add_measures(scored, sheet.aggregator_section)
     return scored
 

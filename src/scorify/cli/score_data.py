@@ -37,6 +37,12 @@ def main(argv: list[str]) -> None:
     )
     add_dialect_argument(parser)
     parser.add_argument(
+        "--ignore-missing",
+        action="store_true",
+        help="leave scored columns that aren't in the data blank, "
+        "instead of stopping with an error",
+    )
+    parser.add_argument(
         "--output",
         metavar="FILE",
         help="a file to write to (default: standard output)",
@@ -51,6 +57,7 @@ def main(argv: list[str]) -> None:
         exclusions_path=args.exclusions,
         dialect=args.dialect,
         excel_sheet=args.sheet,
+        ignore_missing=args.ignore_missing,
     )
     if args.output is None:
         api.write_scored(scored, sys.stdout, args.nans_as, args.dialect)
