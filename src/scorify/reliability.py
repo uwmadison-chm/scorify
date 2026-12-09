@@ -13,6 +13,7 @@ import scipy as sp
 
 from scorify import api
 from scorify.files import PathLike
+from scorify.scorer import Scorer
 
 logger = logging.getLogger(__name__)
 
@@ -64,14 +65,6 @@ def get_mahalanobis(df: pd.DataFrame) -> Any:
     return mahal.diagonal()
 
 
-def isnumber(x: Any) -> bool:
-    try:
-        float(x)
-        return True
-    except (TypeError, ValueError):
-        return False
-
-
 def print_row(
     a: object, b: object, c: object, d: object, out: TextIO | None = None
 ) -> None:
@@ -104,61 +97,63 @@ def compute_reliability(
     """Print a reliability report to out (standard output if None)."""
     sheet = api.load_scoresheet(scoresheet_path, dialect)
     id_name = sheet.score_section.participant_id_column_name
-    raw_data = api.load_data(
-        data_path, sheet, dialect, excel_sheet, exclusions_path
-    ).data
+    data = api.load_data(data_path, sheet, dialect, excel_sheet, exclusions_path)
 
-    # load the data indo a pandas dataframe
-    df = pd.DataFrame(data=raw_data)
+    # Apply each score line's transform (reverse coding, etc.) the same way
+    # score_data does.
+    scored = Scorer.score(data, sheet.transform_section, sheet.score_section)
+    df = pd.DataFrame(data=scored.data)
 
     # remove rows with no participant id, e.g. if csv had blank lines
     df = df[df[id_name] != ""]
 
     # name the rows with the ppt id's
-    df.set_index(df[id_name], inplace=True)
+    df = df.set_index(id_name)
 
-    # remove metadata columns
-    df = df[sheet.score_section.all_questions]
+    # For each measure, map its scored column names to the data column names
+    # we use as labels in the report.
+    measures: dict[str, dict[str, str]] = {}
+    for d in sheet.score_section:
+        if d.measure_name:
+            measures.setdefault(d.measure_name, {})[Scorer.score_name(d)] = d.column
 
-    # turn any empty cells, string, etc. into NaNs
-    df = df[df.applymap(isnumber)]
+    # keep only the scored columns that are part of a measure
+    df = df[[name for labels in measures.values() for name in labels]]
 
-    # turn everything into floats
-    df = df.applymap(float)
+    # turn everything into floats; empty cells, strings, etc. become NaN
+    df = df.apply(pd.to_numeric, errors="coerce")
 
-    # get rid of NaNs
-    if imputation:
-        df.fillna(df.mean(), inplace=True)
-    else:
-        df.dropna(inplace=True)
+    # get rid of NaNs: mean substitution or list-wise deletion
+    df = df.fillna(df.mean()) if imputation else df.dropna()
 
     # print header for measures section
     print("", file=out)
     print_row("", "mean", "stdev", "alpha", out)
 
     # handle the measures one at a time
-    for measure in sheet.score_section.get_measures():
-        questions = sheet.score_section.questions_by_measure[measure]
+    for measure, labels in measures.items():
+        df_measure = df[list(labels)].rename(columns=labels)
         # print mean, stdev, alpha for the measure
-        make_row(measure, df[questions], out)
-        for q in questions:
+        make_row(measure, df_measure, out)
+        for q in df_measure.columns:
             # print mean, stdev, alpha for the measure omitting the question
-            make_row("omit " + q, df[questions].drop(q, axis=1, inplace=False), out)
+            make_row("omit " + q, df_measure.drop(columns=q), out)
 
     # print header for participants section
     print("", file=out)
     print_row("participant", "measure", "mahalanobis", "p", out)
 
     # handle the measures one at a time
-    for measure in sheet.score_section.get_measures():
-        questions = sheet.score_section.questions_by_measure[measure]
-        df_measure = df[questions].copy()
+    for measure, labels in measures.items():
+        df_measure = df[list(labels)].copy()
+        n_items = len(labels)
 
         # get the Mahalanobis distance for each participant
         df_measure["mahal"] = get_mahalanobis(df_measure)
 
-        # calculate p-value for each mahalanobis distance
-        df_measure["p"] = 1 - sp.stats.chi2.cdf(df_measure["mahal"], 3)
+        # calculate p-value for each mahalanobis distance; the degrees of
+        # freedom are the number of items in the measure
+        df_measure["p"] = 1 - sp.stats.chi2.cdf(df_measure["mahal"], n_items)
 
         # print out mahalanobis distance and p value for each participant
         for participant, row in df_measure.iterrows():

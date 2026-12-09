@@ -7,7 +7,9 @@ the library, and turns a ScorifyError into a message and exit code 1.
 """
 
 import argparse
+import io
 import logging
+import os
 import sys
 from collections.abc import Callable
 
@@ -63,8 +65,20 @@ def setup_logging(args: argparse.Namespace) -> None:
 
 def run(main: Callable[[list[str]], None]) -> None:
     """Run a tool's main() on sys.argv, reporting ScorifyErrors without a traceback."""
+    # Write UTF-8 like open_output does, whatever the console's encoding is
+    # (on Windows it's often cp1252). newline="" so CSV rows don't get \r\r\n.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8", newline="")
     try:
         main(sys.argv[1:])
+        sys.stdout.flush()
     except ScorifyError as err:
         logging.getLogger("scorify").error(err)
+        sys.exit(1)
+    except BrokenPipeError:
+        # Output was piped into something like head, which stopped reading.
+        # Point stdout at devnull so Python's flush at exit doesn't fail again.
+        # https://docs.python.org/3/library/signal.html#note-on-sigpipe
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
         sys.exit(1)
