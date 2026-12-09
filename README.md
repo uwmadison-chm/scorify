@@ -16,7 +16,7 @@ If you want to build an automatic pipeline to score your data, you'll want the p
 
 ## Installation
 
-scorify requires Python 3.5.
+scorify requires Python 3.10 or newer.
 
     pip install scorify
 

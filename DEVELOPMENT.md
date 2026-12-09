@@ -1,18 +1,31 @@
 # How to work on Scorify
 
-    virtualenv .venv
-    source .venv/bin/activate
-    pip3 install -r requirements-dev.txt
+Scorify uses [uv](https://docs.astral.sh/uv/) for packaging and development. To set up a development environment:
 
-## Pytest
+    uv sync
 
-To run tests:
+This creates `.venv/` with scorify installed in editable mode, plus the dev dependencies.
 
-    pytest
+## Tests
 
-To run a specific test and drop into a debugger, put this for breakpoints:
+    uv run pytest
 
-    import pdb; pdb.set_trace()
+To run one test and drop into the debugger on failure:
 
-    pytest -k <TEST_NAME> --pdb
+    uv run pytest -k <TEST_NAME> --pdb
 
+To check that the lowest declared dependency versions still work:
+
+    uv run --isolated --python 3.10 --resolution lowest-direct pytest
+
+## Dependencies
+
+Add or remove runtime dependencies with `uv add` / `uv remove` (dev-only ones with `--dev`). Commit the updated `uv.lock`.
+
+## Releasing
+
+1. Bump the version: `uv version <new-version>` (this updates `pyproject.toml` and `uv.lock`).
+2. Commit and push to `main`.
+3. Tag the commit with the same version, optionally prefixed with `v` (for example `v2026.12.09`), and push the tag.
+
+Pushing the tag runs `.github/workflows/publish-pypi.yml`, which checks that the tag matches the package version, runs the tests, builds, and publishes to PyPI with trusted publishing.

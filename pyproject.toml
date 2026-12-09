@@ -1,0 +1,49 @@
+[project]
+name = "scorify"
+version = "2024.07.19"
+description = "Library for scoring questionnaires"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Nate Vack", email = "njvack@wisc.edu" }]
+maintainers = [{ name = "Nate Vack", email = "njvack@wisc.edu" }]
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+]
+dependencies = [
+    "docopt-ng>=0.9.0",
+    "numpy>=1.23",
+    "openpyxl>=3.1",
+    "pandas>=2.0",
+    "schema>=0.7.5",
+    "scipy>=1.10",
+]
+
+[project.urls]
+Homepage = "https://github.com/uwmadison-chm/scorify"
+Releases = "https://github.com/uwmadison-chm/scorify/releases"
+Issues = "https://github.com/uwmadison-chm/scorify/issues"
+
+[project.scripts]
+score_data = "scorify.scripts.score_data:entry_point"
+score_multi = "scorify.scripts.score_multi:entry_point"
+reliability = "scorify.reliability:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore:.*datetime.datetime.utcnow\\(\\) is deprecated"]
