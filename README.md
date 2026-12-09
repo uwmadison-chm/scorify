@@ -2,6 +2,12 @@
 
 [![DOI](https://zenodo.org/badge/16382827.svg)](https://zenodo.org/badge/latestdoi/16382827)
 
+## Project status note (2026-12-09)
+
+This project is in maintenance mode; future work will happen in an in-development R version of the software. I've cleaned up extant known bugs (and gone through an audit to find others), so this should continue to work for the foreseeable future. We'll link to the R version once it's ready for release.
+
+❤️ Nate
+
 ## Background
 
 Many psychology studies use one or more self-report questionnaires to understand their participants. These responses go into CSV files with one question per column, one participant per row.
