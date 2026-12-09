@@ -1,4 +1,5 @@
 import csv
+import math
 import sys
 from pathlib import Path
 
@@ -84,3 +85,33 @@ def test_excel_integration_error():
 
 def test_score_column_names():
     run_test("005_scoresheet.csv", "005_data.csv", "005_expected.csv")
+
+
+def test_ratio_of_untransformed_columns(tmp_path):
+    # #47
+    scoresheet = tmp_path / "ss.csv"
+    scoresheet.write_text(
+        'layout,header\nlayout,data\nscore,ppt\nscore,q1,a\nscore,q2,b\nmeasure,r,"ratio(a,b)"\n'
+    )
+    data = tmp_path / "data.csv"
+    data.write_text("ppt,q1,q2\n1,3,4\n2,,4\n")
+    output = tmp_path / "out.csv"
+    score_data.main([f"--output={output}", str(scoresheet), str(data)])
+    rows = list(csv.DictReader(output.open()))
+    assert float(rows[0]["r"]) == 0.75
+    assert math.isnan(float(rows[1]["r"]))
+
+
+def test_exclude_missing_column_exits_with_message(tmp_path, monkeypatch, caplog):
+    # #48
+    scoresheet = tmp_path / "ss.csv"
+    scoresheet.write_text(
+        "layout,header\nlayout,data\nscore,ppt\nscore,q1,anx\nexclude,PPT,3\n"
+    )
+    data = tmp_path / "data.csv"
+    data.write_text("ppt,q1\n3,1\n")
+    monkeypatch.setattr(sys, "argv", ["score_data", str(scoresheet), str(data)])
+    with pytest.raises(SystemExit) as e:
+        run(score_data.main)
+    assert e.value.code == 1
+    assert "Can't find 'PPT' in data columns" in caplog.text
