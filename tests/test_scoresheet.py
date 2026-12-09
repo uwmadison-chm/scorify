@@ -1,6 +1,9 @@
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
+import csv
+import io
+
 import pytest
 
 from scorify import directives, scoresheet
@@ -8,9 +11,6 @@ from scorify import directives, scoresheet
 
 @pytest.fixture
 def good_sample_csv():
-    import csv
-    import io
-
     return csv.reader(
         io.StringIO(
             """
@@ -28,6 +28,7 @@ transform,normal,"map(1:5,1:5)"
 transform,reverse,"map(1:5,5:1)"
 transform,gender,discrete_map("1": "f", "2": "m")
 
+score,ppt,,
 score,happy1, happy,normal
 score,sad1,sad,reverse
 score,happy2,happy,reverse
@@ -53,7 +54,8 @@ def test_successful_read(good_sample_csv):
     assert len(ss.layout_section) == 3
     assert len(ss.rename_section) == 1
     assert len(ss.transform_section) == 3
-    assert len(ss.score_section) == 5
+    assert len(ss.score_section) == 6
+    assert ss.score_section.participant_id_column_name == "ppt"
     assert len(ss.aggregator_section) == 6
 
 
@@ -95,6 +97,34 @@ def test_layout_section():
 
     ls = scoresheet.LayoutSection([data, header])
     assert not ls.is_valid()
+
+
+def test_empty_layout_section_reports_errors():
+    ls = scoresheet.LayoutSection([])
+    assert not ls.is_valid()
+    assert ls.errors == [
+        "You must have one header in your layout",
+        "You must have one data in your layout",
+    ]
+
+
+def test_read_without_layout_reports_errors():
+    rows = csv.reader(io.StringIO("exclude,ppt,9999\n"))
+    ss = scoresheet.Reader(rows).read_into_scoresheet()
+    assert ss.errors == [
+        "You must have one header in your layout",
+        "You must have one data in your layout",
+    ]
+    assert len(ss.exclude_section) == 1
+
+
+def test_read_reports_bad_participant_id_row():
+    rows = csv.reader(io.StringIO("layout,header\nlayout,data\nscore,q1,anx\n"))
+    ss = scoresheet.Reader(rows).read_into_scoresheet()
+    assert ss.errors == [
+        "first score row should contain only the name of the participant id column"
+    ]
+    assert ss.score_section.participant_id_column_name == "q1"
 
 
 def test_layout_section_with_string_ary():
