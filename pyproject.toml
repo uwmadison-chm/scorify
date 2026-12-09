@@ -19,11 +19,9 @@ classifiers = [
     "Natural Language :: English",
 ]
 dependencies = [
-    "docopt-ng>=0.9.0",
     "numpy>=1.23",
     "openpyxl>=3.1",
     "pandas>=2.0",
-    "schema>=0.7.5",
     "scipy>=1.10",
 ]
 
@@ -33,9 +31,9 @@ Releases = "https://github.com/uwmadison-chm/scorify/releases"
 Issues = "https://github.com/uwmadison-chm/scorify/issues"
 
 [project.scripts]
-score_data = "scorify.scripts.score_data:entry_point"
-score_multi = "scorify.scripts.score_multi:entry_point"
-reliability = "scorify.reliability:main"
+score_data = "scorify.cli.score_data:entry_point"
+score_multi = "scorify.cli.score_multi:entry_point"
+reliability = "scorify.cli.reliability:entry_point"
 
 [dependency-groups]
 dev = [

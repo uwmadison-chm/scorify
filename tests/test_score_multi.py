@@ -1,6 +1,7 @@
 import pytest
 
-from scorify.scripts import score_multi
+from scorify.cli import score_multi
+from scorify.errors import FileError, ScorifyError
 
 from .base import from_subdir
 
@@ -9,7 +10,7 @@ def test_help(capsys):
     with pytest.raises(SystemExit):
         score_multi.main(["--help"])
     out, _err = capsys.readouterr()
-    assert "Usage:" in out
+    assert "usage:" in out
 
 
 def test_version(capsys):
@@ -19,10 +20,9 @@ def test_version(capsys):
     assert "Scorify" in out
 
 
-def test_missing_multifile(caplog):
-    with pytest.raises(SystemExit):
+def test_missing_multifile():
+    with pytest.raises(FileError, match=r"Can.t open missing\.csv"):
         score_multi.main(["missing.csv", "missing.csv", "missing.csv", "missing.csv"])
-    assert "multi_csv" in caplog.text
 
 
 def test_success(pytestconfig, tmp_path):
@@ -50,11 +50,10 @@ def test_bad_scoresheet_does_not_stop_the_batch(tmp_path, caplog):
         "2,001_scoresheet.csv,001_data.csv\n"
     )
     out = tmp_path / "out{id}.csv"
-    with pytest.raises(SystemExit) as e:
+    with pytest.raises(ScorifyError, match=r"1 file\(s\) could not be scored"):
         score_multi.main(
             [str(multi), f"{inputs}/{{ss}}", f"{inputs}/{{data}}", str(out)]
         )
-    assert e.value.code == 1
     assert "Line 12" in caplog.text
     assert not (tmp_path / "out1.csv").exists()
     assert (tmp_path / "out2.csv").exists()
