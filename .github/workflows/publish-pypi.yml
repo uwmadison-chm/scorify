@@ -1,8 +1,10 @@
 name: Publish to PyPI
 
+# Runs when a GitHub release is published. Zenodo archives releases too, so
+# publishing a release (which also creates its tag) updates both.
 on:
-  push:
-    tags: ["v*", "[0-9]*"]
+  release:
+    types: [published]
 
 jobs:
   publish:
@@ -15,13 +17,16 @@ jobs:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
       - name: Check tag matches package version
+        # Compare as PEP 440 versions, so v2026.12.09 matches 2026.12.9
         run: |
-          tag="${GITHUB_REF_NAME#v}"
           pkg="$(uv version --short)"
-          if [ "$tag" != "$pkg" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match pyproject version $pkg"
-            exit 1
-          fi
+          uv run --no-project --with packaging python -c '
+          import sys
+          from packaging.version import Version
+          tag, pkg = sys.argv[1].removeprefix("v"), sys.argv[2]
+          if Version(tag) != Version(pkg):
+              sys.exit(f"Tag {sys.argv[1]} does not match pyproject version {pkg}")
+          ' "$GITHUB_REF_NAME" "$pkg"
       - name: Test
         run: uv run --locked pytest
       - name: Build

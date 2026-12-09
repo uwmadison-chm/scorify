@@ -24,11 +24,20 @@ Add or remove runtime dependencies with `uv add` / `uv remove` (dev-only ones wi
 
 ## Releasing
 
-1. Bump the version: `uv version <new-version>` (this updates `pyproject.toml` and `uv.lock`).
-2. Commit and push to `main`.
-3. Tag the commit with the same version, optionally prefixed with `v` (for example `v2026.12.09`), and push the tag.
+The version lives only in `pyproject.toml`. `scorify.__version__` and `--version` read it from the installed package metadata.
 
-Pushing the tag runs `.github/workflows/publish-pypi.yml`, which checks that the tag matches the package version, runs the tests, builds, and publishes to PyPI with trusted publishing.
+1. Bump the version: `uv version 2026.12.09` (this updates `pyproject.toml` and `uv.lock`).
+2. Commit and push to `main`, and wait for CI to pass.
+3. On GitHub, create a release (Releases → Draft a new release) with a new tag named for the version, e.g. `2026.12.09`, targeting that commit, and publish it. Or from the command line:
+
+        gh release create 2026.12.09 --generate-notes
+
+Publishing the release does two things:
+
+- It runs `.github/workflows/publish-pypi.yml`, which checks that the tag matches the package version (as PEP 440 versions, so `2026.12.09` matches `2026.12.9`; a leading `v` is also accepted), runs the tests, builds, and publishes to PyPI with trusted publishing. PyPI and `--version` show the normalized form, `2026.12.9`.
+- Zenodo archives the release and mints a new DOI version. Zenodo takes author and title metadata from `CITATION.cff`.
+
+Pushing a bare tag without creating a release does neither.
 
 ## Type checking
 

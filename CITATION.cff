@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use scorify, please cite it using the metadata from this file."
+title: scorify
+type: software
+abstract: "Score questionnaires from CSV or Excel files using a simple scoresheet."
+authors:
+  - given-names: Nate
+    family-names: Vack
+    affiliation: University of Wisconsin–Madison
+  - given-names: Dan
+    family-names: Fitch
+    affiliation: University of Wisconsin–Madison
+repository-code: "https://github.com/uwmadison-chm/scorify"
+license: MIT
