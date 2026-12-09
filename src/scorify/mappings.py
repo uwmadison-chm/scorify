@@ -2,6 +2,7 @@
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
 import re
+from typing import Self
 
 """
 A set (right now, just two) of functions that can transform cells in input
@@ -27,7 +28,7 @@ class Mapping:
         raise NotImplementedError()
 
     @classmethod
-    def from_string(kls, fx_string: str) -> "Mapping | None":
+    def from_string(cls, fx_string: str) -> "Mapping | None":
         # Returns None for unrecognized functions; see #46
         if fx_string == "" or fx_string.find("i") == 0:
             return Identity()
@@ -90,7 +91,7 @@ class LinearMapping(Mapping):
         return (val_float - in_first) * (out_range / in_range) + out_first
 
     @classmethod
-    def from_string(kls, fx_string: str) -> "LinearMapping":
+    def from_string(cls, fx_string: str) -> "LinearMapping":
         result = linear_mapping_re.match(fx_string)
         if result is None:
             raise MappingError(f"I don't understand {fx_string!r}")
@@ -126,17 +127,16 @@ class DiscreteMapping(Mapping):
         return self.map_dict.get(value, "")
 
     @classmethod
-    def from_string(kls, fx_string: str) -> "DiscreteMapping":
+    def from_string(cls, fx_string: str) -> Self:
         def ues(s: str) -> str:
             # Unescapes strings -- will turn '\"' into '"'
             return bytes(s, "utf-8").decode("unicode_escape")
 
-        # Python 2.7 has a sweet dict comprehension, but I'll keep 2.5 compat
         result = {
             ues(match.group(1)): ues(match.group(2))
             for match in re.finditer(discrete_mapping_re, fx_string)
         }
-        return kls(result)
+        return cls(result)
 
 
 class PassthroughMapping(DiscreteMapping):

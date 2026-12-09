@@ -54,7 +54,7 @@ class ScoredData:
 
 class Scorer:
     @classmethod
-    def score_name(kls, directive: Score) -> str:
+    def score_name(cls, directive: Score) -> str:
         if directive.output_name:
             return directive.output_name
         name = directive.column
@@ -65,28 +65,28 @@ class Scorer:
         return name
 
     @classmethod
-    def make_measure_columns(kls, score_section: ScoreSection) -> dict[str, list[str]]:
+    def make_measure_columns(cls, score_section: ScoreSection) -> dict[str, list[str]]:
         mc: dict[str, list[str]] = defaultdict(list)
         for d in score_section.directives:
-            mc[d.measure_name].append(kls.score_name(d))
+            mc[d.measure_name].append(cls.score_name(d))
         return mc
 
     @classmethod
     def score(
-        kls,
+        cls,
         datafile: Datafile,
         transform_section: TransformSection,
         score_section: ScoreSection,
         ignore_missing: bool = False,
     ) -> ScoredData:
         out = ScoredData()
-        out.header = [kls.score_name(d) for d in score_section.directives]
-        out.measure_columns = kls.make_measure_columns(score_section)
+        out.header = [cls.score_name(d) for d in score_section.directives]
+        out.measure_columns = cls.make_measure_columns(score_section)
 
         for k in datafile.keep:
             kept: dict[str, str] = {}
             for d in score_section.directives:
-                name = kls.score_name(d)
+                name = cls.score_name(d)
                 try:
                     kept[name] = k[d.column]
                 except KeyError:
@@ -107,7 +107,7 @@ class Scorer:
                         transform_section.known_transforms(),
                     ) from exc
 
-                name = kls.score_name(s)
+                name = cls.score_name(s)
                 sval: Scored
                 if ignore_missing and s.column not in r:
                     sval = ""
@@ -127,7 +127,7 @@ class Scorer:
 
     @classmethod
     def add_measures(
-        kls, scored_data: ScoredData, aggregatror_section: AggregatorSection
+        cls, scored_data: ScoredData, aggregatror_section: AggregatorSection
     ) -> None:
         for m in aggregatror_section.directives:
             scored_data.header.append(m.name)

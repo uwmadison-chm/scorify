@@ -7,7 +7,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Nate Vack", email = "njvack@wisc.edu" }]
 maintainers = [{ name = "Nate Vack", email = "njvack@wisc.edu" }]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
@@ -53,10 +53,10 @@ testpaths = ["tests"]
 filterwarnings = ["ignore:.*datetime.datetime.utcnow\\(\\) is deprecated"]
 
 [tool.ty.environment]
-python-version = "3.10"
+python-version = "3.11"
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "RUF"]
