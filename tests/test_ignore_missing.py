@@ -37,7 +37,7 @@ def test_missing_column_is_an_error_by_default(inputs):
 def test_score_data_ignore_missing(inputs, tmp_path):
     out = tmp_path / "out.csv"
     score_data.main([*inputs, "--ignore-missing", f"--output={out}"])
-    assert out.read_text(newline="") == EXPECTED
+    assert out.read_bytes() == EXPECTED.encode()
 
 
 def test_score_multi_ignore_missing(inputs, tmp_path):
@@ -48,4 +48,4 @@ def test_score_multi_ignore_missing(inputs, tmp_path):
     with pytest.raises(ScorifyError, match="could not be scored"):
         score_multi.main([str(multi), scoresheet, data, str(out)])
     score_multi.main([str(multi), scoresheet, data, str(out), "--ignore-missing"])
-    assert (tmp_path / "out1.csv").read_text(newline="") == EXPECTED
+    assert (tmp_path / "out1.csv").read_bytes() == EXPECTED.encode()
