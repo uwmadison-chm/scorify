@@ -16,7 +16,7 @@ To run one test and drop into the debugger on failure:
 
 To check that the lowest declared dependency versions still work:
 
-    uv run --isolated --python 3.10 --resolution lowest-direct pytest
+    uv run --isolated --python 3.11 --resolution lowest-direct pytest
 
 ## Dependencies
 

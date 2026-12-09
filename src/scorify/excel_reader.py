@@ -1,3 +1,5 @@
+from typing import Self
+
 from openpyxl.worksheet.worksheet import Worksheet
 
 
@@ -13,7 +15,7 @@ class ExcelReader:
         self.line_num = -1
         self.iterator = sheet.iter_rows(values_only=True)
 
-    def __iter__(self) -> "ExcelReader":
+    def __iter__(self) -> Self:
         return self
 
     def __next__(self) -> list[str]:
