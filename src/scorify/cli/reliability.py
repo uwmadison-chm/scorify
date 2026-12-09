@@ -4,8 +4,10 @@
 """Compute reliability metrics for the measures in a scoresheet."""
 
 import logging
+from typing import TextIO
 
 from scorify.cli import add_dialect_argument, make_parser, run, setup_logging
+from scorify.files import open_output
 from scorify.reliability import compute_reliability
 
 logger = logging.getLogger(__name__)
@@ -34,24 +36,32 @@ def main(argv: list[str]) -> None:
         help="use mean substitution for missing values; "
         "the default is list-wise deletion",
     )
-    # Accepted but not used yet; see #43
     parser.add_argument(
         "--output",
         metavar="FILE",
-        help="not supported yet; results always go to standard output",
+        help="a file to write to (default: standard output)",
     )
     args = parser.parse_args(argv)
     setup_logging(args)
     logger.debug(args)
 
-    compute_reliability(
-        args.scoresheet,
-        args.datafile,
-        exclusions_path=args.exclusions,
-        dialect=args.dialect,
-        excel_sheet=args.page_number,
-        imputation=args.imputation,
-    )
+    def report(out: TextIO | None) -> None:
+        compute_reliability(
+            args.scoresheet,
+            args.datafile,
+            exclusions_path=args.exclusions,
+            dialect=args.dialect,
+            excel_sheet=args.page_number,
+            imputation=args.imputation,
+            out=out,
+        )
+
+    if args.output is None:
+        report(None)
+    else:
+        logger.info(f"Writing to {args.output}")
+        with open_output(args.output) as out:
+            report(out)
 
 
 def entry_point() -> None:

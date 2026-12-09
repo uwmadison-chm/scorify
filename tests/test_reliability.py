@@ -1,3 +1,5 @@
+import io
+
 import numpy as np
 import pandas as pd
 
@@ -86,3 +88,10 @@ def test_mahalanobis():
         6.623069,
     ]
     assert np.sum(np.abs(np.subtract(mahal, expected))) < 0.0001
+
+
+def test_make_row_writes_to_out():
+    df = pd.DataFrame({"q1": [1.0, 2.0, 3.0], "q2": [1.0, 2.0, 4.0]})
+    out = io.StringIO()
+    reliability.make_row("m", df, out)
+    assert out.getvalue().split() == ["m", "2.1667", "1.0672", "0.9474"]

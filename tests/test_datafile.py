@@ -148,13 +148,13 @@ def test_read_handles_odd_lengths(
 
 
 def test_read_warns_on_ambiguous_columns_and_picks_last(
-    data_with_duplicate_header, layout_section_no_skip, empty_rename_section
+    data_with_duplicate_header, layout_section_no_skip, empty_rename_section, caplog
 ):
     df = datafile.Datafile(
         data_with_duplicate_header, layout_section_no_skip, empty_rename_section
     )
-    with pytest.warns(UserWarning, match="Duplicates"):
-        df.read()
+    df.read()
+    assert "Duplicates" in caplog.text
     assert len(df.data[0].values()) == len(df.header) - 1
     assert df.data[0]["a"] == 3
 
