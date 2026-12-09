@@ -21,6 +21,10 @@ logger = logging.getLogger(__name__)
 Row = dict[str, str]
 
 
+def is_blank(line: list[str]) -> bool:
+    return all(str(cell).strip() == "" for cell in line)
+
+
 class Datafile:
     def __init__(
         self,
@@ -64,6 +68,9 @@ class Datafile:
                     logger.warning(f"Duplicates {duplicates} in header {self.header}")
             elif line_type == "keep":
                 self.append_keep(line)
+            elif is_blank(line):
+                # Excel sheets and CSVs often end with empty rows; see #55
+                continue
             else:
                 self.append_data(line)
 

@@ -190,3 +190,10 @@ def test_apply_exclusions_missing_column(
     df.read()
     with pytest.raises(ExclusionError, match="Can't find 'PPT' in data columns"):
         df.apply_exclusions(exclusions)
+
+
+def test_read_skips_blank_data_lines(layout_section_no_skip, empty_rename_section):
+    lines = [["ppt", "q1"], ["a", "1"], [], ["", ""], [" ", ""], ["b", "2"]]
+    df = datafile.Datafile(lines, layout_section_no_skip, empty_rename_section)
+    df.read()
+    assert [row["ppt"] for row in df] == ["a", "b"]

@@ -119,8 +119,7 @@ class Transform:
         super().__init__()
 
     def transform(self, value: Scored) -> Scored:
-        # mapping is None for unrecognized functions; see #46
-        return self.mapping.transform(value)  # ty: ignore[missing-union-attribute]
+        return self.mapping.transform(value)
 
 
 class Score:

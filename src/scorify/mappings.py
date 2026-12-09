@@ -30,16 +30,17 @@ class Mapping:
         raise NotImplementedError()
 
     @classmethod
-    def from_string(cls, fx_string: str) -> "Mapping | None":
-        # Returns None for unrecognized functions; see #46
-        if fx_string == "" or fx_string.find("i") == 0:
+    def from_string(cls, fx_string: str) -> "Mapping":
+        fx_lower = fx_string.strip().lower()
+        if fx_lower in ("", "i", "identity"):
             return Identity()
-        if fx_string.find("map(") == 0:
+        if fx_lower.startswith("map("):
             return LinearMapping.from_string(fx_string)
-        if fx_string.find("discrete_map(") == 0:
+        if fx_lower.startswith("discrete_map("):
             return DiscreteMapping.from_string(fx_string)
-        if fx_string.find("passthrough_map(") == 0:
+        if fx_lower.startswith("passthrough_map("):
             return PassthroughMapping.from_string(fx_string)
+        raise MappingError(f"I don't understand {fx_string!r}")
 
 
 class Identity(Mapping):
@@ -131,8 +132,8 @@ class DiscreteMapping(Mapping):
     @classmethod
     def from_string(cls, fx_string: str) -> Self:
         def ues(s: str) -> str:
-            # Unescapes strings -- will turn '\"' into '"'
-            return bytes(s, "utf-8").decode("unicode_escape")
+            # Unescapes strings -- will turn '\"' into '"' and '\\' into '\'
+            return re.sub(r"\\(.)", r"\1", s)
 
         result = {
             ues(match.group(1)): ues(match.group(2))

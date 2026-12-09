@@ -91,7 +91,7 @@ def test_ratio_of_untransformed_columns(tmp_path):
     # #47
     scoresheet = tmp_path / "ss.csv"
     scoresheet.write_text(
-        'layout,header\nlayout,data\nscore,q1,a\nscore,q2,b\nmeasure,r,"ratio(a,b)"\n'
+        'layout,header\nlayout,data\nscore,ppt\nscore,q1,a\nscore,q2,b\nmeasure,r,"ratio(a,b)"\n'
     )
     data = tmp_path / "data.csv"
     data.write_text("ppt,q1,q2\n1,3,4\n2,,4\n")
@@ -105,7 +105,9 @@ def test_ratio_of_untransformed_columns(tmp_path):
 def test_exclude_missing_column_exits_with_message(tmp_path, monkeypatch, caplog):
     # #48
     scoresheet = tmp_path / "ss.csv"
-    scoresheet.write_text("layout,header\nlayout,data\nscore,q1,anx\nexclude,PPT,3\n")
+    scoresheet.write_text(
+        "layout,header\nlayout,data\nscore,ppt\nscore,q1,anx\nexclude,PPT,3\n"
+    )
     data = tmp_path / "data.csv"
     data.write_text("ppt,q1\n3,1\n")
     monkeypatch.setattr(sys, "argv", ["score_data", str(scoresheet), str(data)])
