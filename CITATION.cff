@@ -10,5 +10,6 @@ authors:
   - given-names: Dan
     family-names: Fitch
     affiliation: University of Wisconsin–Madison
+doi: 10.5281/zenodo.25023990
 repository-code: "https://github.com/uwmadison-chm/scorify"
 license: MIT
