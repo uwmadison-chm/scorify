@@ -177,3 +177,10 @@ def test_apply_exclusions(
     df.apply_exclusions(exclude_section)
     assert len(df) == 2
     assert df[0]["ppt"] == "b"
+
+
+def test_read_skips_blank_data_lines(layout_section_no_skip, empty_rename_section):
+    lines = [["ppt", "q1"], ["a", "1"], [], ["", ""], [" ", ""], ["b", "2"]]
+    df = datafile.Datafile(lines, layout_section_no_skip, empty_rename_section)
+    df.read()
+    assert [row["ppt"] for row in df] == ["a", "b"]
