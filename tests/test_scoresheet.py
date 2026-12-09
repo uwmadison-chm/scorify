@@ -198,3 +198,14 @@ def test_aggregator_section_dupes():
     with pytest.raises(scoresheet.SectionError):
         s.append_directive(d)
     assert len(s.directives) == 1
+
+
+def test_unknown_transform_is_a_scoresheet_error():
+    import csv
+    import io
+
+    data = csv.reader(
+        io.StringIO('layout,header\nlayout,data\ntransform,rev,"Mapp(1:5,5:1)"\n')
+    )
+    ss = scoresheet.Reader(data).read_into_scoresheet()
+    assert ss.errors == ["Line 3: I don't understand 'Mapp(1:5,5:1)'"]

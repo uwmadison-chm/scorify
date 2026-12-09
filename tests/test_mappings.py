@@ -86,7 +86,32 @@ def test_passthrough_mapping_transform():
 def test_mapping_types():
     assert type(Mapping.from_string("")) is Identity
     assert type(Mapping.from_string("i")) is Identity
+    assert type(Mapping.from_string("Identity")) is Identity
     assert type(Mapping.from_string("map(1:3,2:4)")) is LinearMapping
     assert type(Mapping.from_string('discrete_map("a":"b")')) is DiscreteMapping
 
     assert type(Mapping.from_string('passthrough_map("a":"b")')) is PassthroughMapping
+
+
+def test_mapping_types_ignore_case():
+    assert type(Mapping.from_string("Map(1:5,5:1)")) is LinearMapping
+    assert type(Mapping.from_string('Discrete_Map("a":"b")')) is DiscreteMapping
+    assert type(Mapping.from_string('PASSTHROUGH_MAP("a":"b")')) is PassthroughMapping
+
+
+@pytest.mark.parametrize("fx", ["inverse(1:5,5:1)", "mapp(1:5,5:1)", "reverse"])
+def test_unknown_mapping_raises(fx):
+    with pytest.raises(MappingError, match="I don't understand"):
+        Mapping.from_string(fx)
+
+
+def test_discrete_mapping_non_ascii():
+    m = DiscreteMapping.from_string('discrete_map("café":"1","oui":"sí","是":"✓")')
+    assert m.map_dict == {"café": "1", "oui": "sí", "是": "✓"}
+    assert m.transform("café") == "1"
+    assert m.transform("oui") == "sí"
+
+
+def test_discrete_mapping_unescapes_backslash():
+    m = DiscreteMapping.from_string(r'discrete_map("a\\b":"c\"d")')
+    assert m.map_dict == {"a\\b": 'c"d'}
