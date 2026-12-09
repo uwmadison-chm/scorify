@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
@@ -9,7 +8,7 @@ Datafiles are iterable and indexable by column name. When reading, you pass
 in a scoresheet.LayoutSection, which tells you where data and header sections
 are.
 """
-from __future__ import absolute_import
+
 import warnings
 from collections.abc import Iterable, Iterator
 
@@ -20,7 +19,7 @@ from scorify.scoresheet import ExcludeSection, LayoutSection, RenameSection
 Row = dict[str, str]
 
 
-class Datafile(object):
+class Datafile:
     def __init__(
         self,
         lines: Iterable[list[str]],
@@ -33,7 +32,7 @@ class Datafile(object):
         self.header: list[str] = []
         self.keep: list[Row] = []
         self.data: list[Row] = []
-        super(Datafile, self).__init__()
+        super().__init__()
 
     def read(self) -> None:
         self.header = []
@@ -50,7 +49,8 @@ class Datafile(object):
             if line_type == "header":
                 self.header = [self.rename_section.map_name(h.strip()) for h in line]
                 # Warn if header contains duplicates
-                # Don't warn if there's a duplicate blank header, which we see from Excel input sometimes
+                # Don't warn if there's a duplicate blank header, which we see
+                # from Excel input sometimes
                 seen: set[str] = set()
                 duplicates: set[str] = set()
                 for x in self.header:
@@ -60,7 +60,9 @@ class Datafile(object):
                         seen.add(x)
                 if len(duplicates) > 0:
                     warnings.warn(
-                        f"Duplicates {duplicates} in header {self.header}", UserWarning
+                        f"Duplicates {duplicates} in header {self.header}",
+                        UserWarning,
+                        stacklevel=2,
                     )
             elif line_type == "keep":
                 self.append_keep(line)
@@ -75,24 +77,24 @@ class Datafile(object):
 
     def append_data(self, data: list[str]) -> None:
         full_line = self.pad_data(data)
-        self.data.append(dict(zip(self.header, full_line)))
+        self.data.append(dict(zip(self.header, full_line, strict=False)))
 
     def append_keep(self, data: list[str]) -> None:
         full_line = self.pad_data(data)
-        self.keep.append(dict(zip(self.header, full_line)))
+        self.keep.append(dict(zip(self.header, full_line, strict=False)))
 
     def apply_exclusions(self, exclusion_section: ExcludeSection) -> None:
         new_data: list[Row] = []
         for row in self.data:
             try:
-                exclude = any([e.excludes(row) for e in exclusion_section])
+                exclude = any(e.excludes(row) for e in exclusion_section)
             except KeyError as exc:
                 # self.data is a list and has no header; see #48
                 raise ExclusionError(
                     "data columns",
                     str(exc),
                     self.data.header,  # ty: ignore[missing-attribute]
-                )
+                ) from exc
             if not exclude:
                 new_data.append(row)
         self.data = new_data

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
@@ -6,8 +5,6 @@
 Aggregators are functions that condense sets of numbers into single ones.
 They're used by measure directives.
 """
-
-from __future__ import absolute_import, division
 
 import logging
 import math
@@ -46,14 +43,14 @@ def parse_expr(expr: str) -> tuple[str, AggregatorFx, list[str]]:
     }
     match = expr_re.match(expr)
     if match is None:
-        raise AggregatorError("I don't understand {0!r}".format(expr))
+        raise AggregatorError(f"I don't understand {expr!r}")
     fx_name, measure_str = match.groups()
     fx_name = fx_name.lower()
     measure_names = [m.strip() for m in measure_str.split(",")]
     try:
         fx = fx_map[fx_name]
     except KeyError:
-        raise AggregatorError("I don't know {0}".format(fx_name))
+        raise AggregatorError(f"I don't know {fx_name}") from None
     return (fx_name, fx, measure_names)
 
 
@@ -107,7 +104,7 @@ def ag_mean_imputed(values: Sequence[Scored | None]) -> float:
     try:
         with_imputed = impute_mean(values)
         mean_val = ag_mean(with_imputed)
-        logging.debug("mean({}): {}".format(with_imputed, mean_val))
+        logging.debug(f"mean({with_imputed}): {mean_val}")
         return mean_val
     except ZeroDivisionError:
         return NaN
@@ -117,7 +114,7 @@ def ag_sum_imputed(values: Sequence[Scored | None]) -> float:
     try:
         with_imputed = impute_mean(values)
         sum_val = ag_sum(with_imputed)
-        logging.debug("sum({}): {}".format(with_imputed, sum_val))
+        logging.debug(f"sum({with_imputed}): {sum_val}")
         return sum_val
     except ZeroDivisionError:
         return NaN

@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
-from __future__ import absolute_import
 
 from scorify import aggregators, mappings
 from scorify.mappings import Scored
@@ -23,7 +21,7 @@ aggregator: How to aggregate scored columns into directly-usable measurements
 """
 
 
-class Layout(object):
+class Layout:
     """
     Informs us about the layout of the data. They're processed in order; each
     layout directive corresponds to one line in your data file, except for a
@@ -45,14 +43,14 @@ class Layout(object):
 
     def __init__(self, info: str) -> None:
         info_lower = info.strip().lower()
-        if info_lower not in set(["header", "data", "skip", "keep"]):
-            raise DirectiveError("Didn't understand layout {0!r}".format(info))
+        if info_lower not in {"header", "data", "skip", "keep"}:
+            raise DirectiveError(f"Didn't understand layout {info!r}")
 
         self.info = info_lower
-        super(Layout, self).__init__()
+        super().__init__()
 
 
-class Rename(object):
+class Rename:
     """
     Renames a column. Renamed columns must be referred to by the new name.
     Does not allow giving a 0-length name. Empty names or names will be
@@ -81,10 +79,10 @@ class Rename(object):
         )
 
     def __str__(self) -> str:
-        return "rename %s %s" % (self.original_name, self.new_name)
+        return f"rename {self.original_name} {self.new_name}"
 
 
-class Exclude(object):
+class Exclude:
     """
     Skips a line in the data based on a column being equal to some value. So:
 
@@ -96,13 +94,13 @@ class Exclude(object):
     def __init__(self, column: str, value: str) -> None:
         self.column = column
         self.value = value.strip()
-        super(Exclude, self).__init__()
+        super().__init__()
 
     def excludes(self, row: dict[str, str]) -> bool:
         return str(row[self.column]).strip() == self.value
 
 
-class Transform(object):
+class Transform:
     """
     Defines a named, shortcut transforation -- a simple function that operates
     on a single cell. Common examples would be:
@@ -117,14 +115,14 @@ class Transform(object):
         self.name = name
         self.fx_def = fx_def
         self.mapping = mappings.Mapping.from_string(fx_def)
-        super(Transform, self).__init__()
+        super().__init__()
 
     def transform(self, value: Scored) -> Scored:
         # mapping is None for unrecognized functions; see #46
         return self.mapping.transform(value)  # ty: ignore[missing-union-attribute]
 
 
-class Score(object):
+class Score:
     """
     Tells us we want a given data column to appear in our output; allows us
     to specify what measure the column is used in and what transform should
@@ -153,10 +151,10 @@ class Score(object):
         self.measure_name = measure_name
         self.transform = transform
         self.output_name = output_name
-        super(Score, self).__init__()
+        super().__init__()
 
 
-class Aggregator(object):
+class Aggregator:
     """
     Defines an aggregation (usually sum or mean or maybe count?) of scored
     columns. Examples:
@@ -168,14 +166,14 @@ class Aggregator(object):
         self.name = name
         self.aggregation_expr = aggregation_expr
         try:
-            fname, fx, to_use = aggregators.parse_expr(aggregation_expr)
+            _fname, fx, to_use = aggregators.parse_expr(aggregation_expr)
             self.agg_fx = fx
             self.to_use = to_use
 
         except aggregators.AggregatorError as exc:
-            raise DirectiveError(str(exc))
+            raise DirectiveError(str(exc)) from exc
 
-        super(Aggregator, self).__init__()
+        super().__init__()
 
 
 class DirectiveError(ValueError):

@@ -1,11 +1,10 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # Part of the scorify package
 # Copyright (c) 2024 Board of Regents of the University of Wisconsin System
 
 """Score multiple data files at once.
 
-score_multi takes a spreadsheet that lists data files and scoresheets and 
+score_multi takes a spreadsheet that lists data files and scoresheets and
 scores all of them at once. The input is a CSV file with one row per scoring
 command, and literally whatever columns you want -- as long as the column
 headers don't contain spaces.
@@ -38,18 +37,17 @@ Options:
 """
 
 # We're going to use score_data to do the actual scoring
-import scorify
-from scorify.scripts import score_data
-
-from docopt import docopt
-from schema import Schema, Use, SchemaError
-
+import logging
+import sys
 from csv import DictReader
 from pathlib import Path
-import sys
 from typing import Any, TextIO
 
-import logging
+from docopt import docopt
+from schema import Schema, SchemaError, Use
+
+import scorify
+from scorify.scripts import score_data
 
 logging.basicConfig(format="%(message)s")
 logger = logging.getLogger(__name__)
@@ -104,16 +102,18 @@ def format_int_or_none(value: str | None, row: dict[str, str]) -> int | None:
 def score_single(
     scoresheet_filename: Path, data_filename: Path, sheet_num: int | None
 ) -> score_data.ScoredData:
-    with open(scoresheet_filename, "r", encoding="utf-8-sig") as scoresheet_file:
-        with open(data_filename, "r", encoding="utf-8-sig") as data_file:
-            return score_data.score_data(
-                # sheet_num is None when --sheet is blank
-                scoresheet_file,
-                data_file,
-                None,
-                "excel",
-                sheet_num,  # ty: ignore[invalid-argument-type]
-            )
+    with (
+        open(scoresheet_filename, encoding="utf-8-sig") as scoresheet_file,
+        open(data_filename, encoding="utf-8-sig") as data_file,
+    ):
+        return score_data.score_data(
+            # sheet_num is None when --sheet is blank
+            scoresheet_file,
+            data_file,
+            None,
+            "excel",
+            sheet_num,  # ty: ignore[invalid-argument-type]
+        )
 
 
 def format_and_print(

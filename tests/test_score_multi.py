@@ -1,7 +1,5 @@
 import pytest
-import csv
 
-from .base import from_subdir
 from scorify.scripts import score_multi
 
 
@@ -19,11 +17,10 @@ def test_version(capsys):
     assert "Scorify" in out
 
 
-def test_missing_multifile(capsys):
+def test_missing_multifile(caplog):
     with pytest.raises(SystemExit):
         score_multi.main(["missing.csv", "missing.csv", "missing.csv", "missing.csv"])
-        out, err = capsys.readouterr()
-        assert "multi_csv" in err
+    assert "multi_csv" in caplog.text
 
 
 def test_success(pytestconfig, tmp_path):
