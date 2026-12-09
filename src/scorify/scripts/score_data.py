@@ -28,13 +28,17 @@ import io
 import sys
 import logging
 import csv
+from collections.abc import Mapping
+from typing import Any, TextIO
+
 import openpyxl
 
 import scorify
 from docopt import docopt
 from schema import Schema, Use, Or, And, SchemaError
 from scorify import scoresheet, datafile, scorer
-from scorify.utils import pp
+from scorify.scorer import ScoredData
+from scorify.utils import RowReader, pp
 from scorify.excel_reader import ExcelReader
 
 logging.basicConfig(format="%(message)s")
@@ -42,20 +46,24 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 
-def open_for_read(fname):
+def open_for_read(fname: str) -> TextIO:
     return io.open(os.path.expanduser(fname), "r", encoding="utf-8-sig")
 
 
-def validate_arguments(arguments):
+def validate_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
+    # schema's type hints reject valid Or/And arguments; #60 replaces schema
     s = Schema(
         {
             "<scoresheet>": Use(open_for_read, error="Can't open scoresheet"),
             "<datafile>": Use(open_for_read, error="Can't open datafile"),
             "--sheet": Use(int),
-            "--output": Or(str, None),
-            "--exclusions": Or(None, Use(open_for_read, error="Can't open exclusions")),
+            "--output": Or(str, None),  # ty: ignore[invalid-argument-type]
+            "--exclusions": Or(
+                None,  # ty: ignore[invalid-argument-type]
+                Use(open_for_read, error="Can't open exclusions"),  # ty: ignore[invalid-argument-type]
+            ),
             "--dialect": And(
-                Use(str.lower),
+                Use(str.lower),  # ty: ignore[invalid-argument-type]
                 lambda s: s in ["excel", "excel-tab"],
                 error="Dialect must be excel or excel-tab",
             ),
@@ -71,7 +79,7 @@ def validate_arguments(arguments):
     return validated
 
 
-def read_data(thing, dialect, sheet_number=0):
+def read_data(thing: TextIO, dialect: str, sheet_number: int = 0) -> RowReader:
     if thing.name.endswith("xls") or thing.name.endswith("xlsx"):
         wb = openpyxl.load_workbook(thing.name)
         s = wb[wb.sheetnames[sheet_number]]
@@ -81,7 +89,13 @@ def read_data(thing, dialect, sheet_number=0):
         return csv.reader(thing, dialect=dialect)
 
 
-def score_data(scoresheet_file, data_file, exclusions, dialect, sheet):
+def score_data(
+    scoresheet_file: TextIO,
+    data_file: TextIO,
+    exclusions: TextIO | None,
+    dialect: str,
+    sheet: int,
+) -> ScoredData:
     # This method is way too long, I know.
     scoresheet_data = read_data(scoresheet_file, dialect=dialect)
 
@@ -113,7 +127,13 @@ def score_data(scoresheet_file, data_file, exclusions, dialect, sheet):
     return scored
 
 
-def print_data(scored_data, output, nans_as, dialect, header_map=None):
+def print_data(
+    scored_data: ScoredData,
+    output: str | os.PathLike[str] | None,
+    nans_as: str,
+    dialect: str,
+    header_map: Mapping[str, str] | None = None,
+) -> None:
     if output is None:
         out = csv.writer(sys.stdout, dialect=dialect)
     else:
@@ -137,7 +157,7 @@ def print_data(scored_data, output, nans_as, dialect, header_map=None):
         out.writerow(rl)
 
 
-def main(argv):
+def main(argv: list[str]) -> None:
     args = docopt(__doc__, argv, version=f"Scorify {scorify.__version__}")
     val = validate_arguments(args)
     if val["--verbose"]:
@@ -170,7 +190,7 @@ def main(argv):
     print_data(scored, val["--output"], val["--nans-as"], val["--dialect"])
 
 
-def entry_point():
+def entry_point() -> None:
     main(sys.argv[1:])
 
 

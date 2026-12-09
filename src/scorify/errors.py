@@ -6,9 +6,11 @@
 A set of exceptions for scorify.
 """
 
+from collections.abc import Iterable
+
 
 class HaystackError(KeyError):
-    def __init__(self, haystack_name, needle, haystack):
+    def __init__(self, haystack_name: str, needle: str, haystack: Iterable[str]) -> None:
         msg = "Can't find {0} in {1}.\nPossible values: {2}".format(
             needle, haystack_name, ", ".join(haystack)
         )

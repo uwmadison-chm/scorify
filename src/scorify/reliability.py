@@ -27,6 +27,8 @@ import logging
 import csv
 import openpyxl
 import math
+from typing import Any, TextIO
+
 import pandas as pd
 import numpy as np
 import scipy as sp
@@ -36,22 +38,26 @@ from docopt import docopt
 from schema import Schema, Use, Or, And, SchemaError
 from scorify import scoresheet, datafile
 from scorify.excel_reader import ExcelReader
+from scorify.utils import RowReader
 
 
-def open_for_read(fname):
+def open_for_read(fname: str) -> TextIO:
     return io.open(os.path.expanduser(fname), 'r', encoding='utf-8-sig')
 
 
-def validate_arguments(arguments):
+def validate_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
+    # schema's type hints reject valid Or/And arguments; #60 replaces schema
     s = Schema({
         '<scoresheet>': Use(open_for_read, error="Can't open scoresheet"),
         '<datafile>': Use(open_for_read, error="Can't open datafile"),
         '--page-number': Use(int),
         '--output': str,
         '--exclusions': Or(
-            None, Use(open_for_read, error="Can't open exclusions")),
+            None,  # ty: ignore[invalid-argument-type]
+            Use(open_for_read, error="Can't open exclusions"),  # ty: ignore[invalid-argument-type]
+        ),
         '--dialect': And(
-            Use(str.lower),
+            Use(str.lower),  # ty: ignore[invalid-argument-type]
             lambda s: s in ['excel', 'excel-tab'],
             error="Dialect must be excel or excel-tab"),
         str: object  # Ignore extras
@@ -68,24 +74,24 @@ def validate_arguments(arguments):
     return validated
 
 
-def parse_arguments(argv=None):
+def parse_arguments(argv: list[str] | None = None) -> dict[str, Any]:
     return docopt(
         __doc__,
         argv,
         version="Scorify {0}".format(scorify.__version__))
 
 
-def main():
+def main() -> None:
     logging.basicConfig(
         format="%(message)s", stream=sys.stderr, level=logging.INFO)
     compute_reliability(parse_arguments())
 
 
-def main_test(test_args):
+def main_test(test_args: list[str]) -> None:
     compute_reliability(parse_arguments(test_args))
 
 
-def read_data(input_filename, dialect, page_number=0):
+def read_data(input_filename: TextIO, dialect: str, page_number: int = 0) -> RowReader:
     if input_filename.name.endswith("xls") or input_filename.name.endswith("xlsx"):
         workbook = openpyxl.load_workbook(input_filename)
         workbook_page = workbook[workbook.sheetnames[page_number]]
@@ -94,7 +100,7 @@ def read_data(input_filename, dialect, page_number=0):
         return csv.reader(input_filename, dialect=dialect)
 
 
-def load_scoresheet(filename, dialect):
+def load_scoresheet(filename: TextIO, dialect: str) -> scoresheet.Scoresheet:
     raw_data = read_data(filename, dialect)
     sheet = scoresheet.Reader(raw_data).read_into_scoresheet()
     if sheet.has_errors():
@@ -105,7 +111,13 @@ def load_scoresheet(filename, dialect):
     return sheet
 
 
-def load_datafile(filename, dialect, page_number, exclusions, sheet):
+def load_datafile(
+    filename: TextIO,
+    dialect: str,
+    page_number: int,
+    exclusions: TextIO | None,
+    sheet: scoresheet.Scoresheet,
+) -> datafile.Datafile:
     raw_data = read_data(filename, dialect, page_number)
     data = datafile.Datafile(raw_data, sheet.layout_section, sheet.rename_section)
     data.read()
@@ -121,7 +133,7 @@ def load_datafile(filename, dialect, page_number, exclusions, sheet):
     return data
 
 
-def get_alpha(df):
+def get_alpha(df: pd.DataFrame) -> float:
     n = df.shape[1]
     if (n <= 1):
         return 1.0
@@ -141,7 +153,7 @@ def get_alpha(df):
 
 
 # https://www.geeksforgeeks.org/how-to-calculate-mahalanobis-distance-in-python/
-def get_mahalanobis(df): 
+def get_mahalanobis(df: pd.DataFrame) -> Any:
     y_mu = df - np.mean(df, axis=0)  # the axis=0 is mandatory here for newer versions of pandas
     cov = np.cov(df.values.T) 
 
@@ -168,7 +180,7 @@ def get_mahalanobis(df):
     return mahal.diagonal() 
   
  
-def isnumber(x):
+def isnumber(x: Any) -> bool:
     try:
         float(x)
         return True
@@ -176,11 +188,11 @@ def isnumber(x):
         return False
 
 
-def print_row(a,b,c,d):
+def print_row(a: object, b: object, c: object, d: object) -> None:
     print(f"{a:>15}{b:>13}{c:>13}{d:>13}")
 
 
-def make_row(label, df):
+def make_row(label: str, df: pd.DataFrame) -> None:
 
     numpy = df.to_numpy()
     mean = np.mean(numpy)
@@ -196,7 +208,7 @@ def make_row(label, df):
               f"{alpha:6.4f}")
 
 
-def compute_reliability(arguments):
+def compute_reliability(arguments: dict[str, Any]) -> None:
 
     # process inputs
     validated = validate_arguments(arguments)

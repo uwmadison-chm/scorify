@@ -47,6 +47,7 @@ from schema import Schema, Use, SchemaError
 from csv import DictReader
 from pathlib import Path
 import sys
+from typing import Any, TextIO
 
 import logging
 
@@ -55,11 +56,11 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 
-def open_for_read(fname):
+def open_for_read(fname: str) -> TextIO:
     return Path(fname).expanduser().open("r", encoding="utf-8-sig")
 
 
-def validate_arguments(args):
+def validate_arguments(args: dict[str, Any]) -> dict[str, Any]:
     s = Schema(
         {
             "<multi_csv>": Use(open_for_read),
@@ -84,7 +85,7 @@ def validate_arguments(args):
     return validated
 
 
-def format_str_or_none(value, row):
+def format_str_or_none(value: str | None, row: dict[str, str]) -> str | None:
     """
     Format a string with a row from our CSV file, or return None if the value's
     not defined.
@@ -92,7 +93,7 @@ def format_str_or_none(value, row):
     return value.format_map(row) if value else None
 
 
-def format_int_or_none(value, row):
+def format_int_or_none(value: str | None, row: dict[str, str]) -> int | None:
     """
     Format an int (and return it as int type) or return None if the value's not
     defined.
@@ -100,15 +101,28 @@ def format_int_or_none(value, row):
     return int(value.format_map(row)) if value else None
 
 
-def score_single(scoresheet_filename, data_filename, sheet_num):
+def score_single(
+    scoresheet_filename: Path, data_filename: Path, sheet_num: int | None
+) -> score_data.ScoredData:
     with open(scoresheet_filename, "r", encoding="utf-8-sig") as scoresheet_file:
         with open(data_filename, "r", encoding="utf-8-sig") as data_file:
             return score_data.score_data(
-                scoresheet_file, data_file, None, "excel", sheet_num
+                # sheet_num is None when --sheet is blank
+                scoresheet_file,
+                data_file,
+                None,
+                "excel",
+                sheet_num,  # ty: ignore[invalid-argument-type]
             )
 
 
-def format_and_print(scored_data, output_filename, format_headers, row, nans_as):
+def format_and_print(
+    scored_data: score_data.ScoredData,
+    output_filename: Path,
+    format_headers: bool,
+    row: dict[str, str],
+    nans_as: str,
+) -> None:
     header_formatter = row if format_headers else None
     score_data.print_data(
         scored_data, output_filename, nans_as, "excel", header_formatter
@@ -116,8 +130,15 @@ def format_and_print(scored_data, output_filename, format_headers, row, nans_as)
 
 
 def score_multi(
-    multi_csv, scoresheet, data, output, sheet, dry_run, format_headers, nans_as
-):
+    multi_csv: TextIO,
+    scoresheet: str,
+    data: str,
+    output: str,
+    sheet: str,
+    dry_run: bool,
+    format_headers: bool,
+    nans_as: str,
+) -> None:
     csv_reader = DictReader(multi_csv)
     for row in csv_reader:
         logger.debug(f"Processing row: {row}")
@@ -138,7 +159,7 @@ def score_multi(
             format_and_print(scored, output_filename, format_headers, row, nans_as)
 
 
-def main(argv):
+def main(argv: list[str]) -> None:
     args = docopt(__doc__, argv, version=f"Scorify {scorify.__version__}")
     val = validate_arguments(args)
     if val["--quiet"]:
@@ -160,7 +181,7 @@ def main(argv):
     )
 
 
-def entry_point():
+def entry_point() -> None:
     main(sys.argv[1:])
 
 

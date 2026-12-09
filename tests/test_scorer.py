@@ -51,7 +51,7 @@ def gender_score():
 
 @pytest.fixture
 def data_1():
-    df = datafile.Datafile(None, None, None)
+    df = datafile.Datafile([], scoresheet.LayoutSection(), scoresheet.RenameSection())
     df.header = ["ppt", "happy1", "sad1", "happy2", "sad2", "gender1"]
     df.append_data(["a", "5", "2", "2", "4", "1"])
     df.append_data(["b", "2", "3", "4", "1", "3"])
@@ -60,7 +60,7 @@ def data_1():
 
 @pytest.fixture
 def data_with_bad():
-    df = datafile.Datafile(None, None, None)
+    df = datafile.Datafile([], scoresheet.LayoutSection(), scoresheet.RenameSection())
     df.header = ["ppt", "happy1", "sad1", "happy2", "sad2"]
     df.append_data(["a", "bad", "2", "bad", "4"])
     return df
@@ -138,7 +138,7 @@ def test_scorer_renames(data_1, transforms, scores_3):
 def test_scorer_assigns_nan_on_bad_score(data_with_bad, transforms, scores_1):
     res = scorer.Scorer.score(data_with_bad, transforms, scores_1)
     d = res.data[0]
-    assert math.isnan(d["happy2: happy: reverse"])
+    assert math.isnan(d["happy2: happy: reverse"])  # ty: ignore[invalid-argument-type]
 
 
 def test_scorer_measures(scored_data_1, measures_1):

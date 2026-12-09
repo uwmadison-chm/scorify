@@ -11,21 +11,31 @@ are.
 """
 from __future__ import absolute_import
 import warnings
+from collections.abc import Iterable, Iterator
 
 from scorify.errors import HaystackError
+from scorify.scoresheet import ExcludeSection, LayoutSection, RenameSection
+
+# One line of data, keyed by column name
+Row = dict[str, str]
 
 
 class Datafile(object):
-    def __init__(self, lines, layout_section, rename_section):
+    def __init__(
+        self,
+        lines: Iterable[list[str]],
+        layout_section: LayoutSection,
+        rename_section: RenameSection,
+    ) -> None:
         self.lines = lines
         self.layout_section = layout_section
         self.rename_section = rename_section
-        self.header = []
-        self.keep = []
-        self.data = []
+        self.header: list[str] = []
+        self.keep: list[Row] = []
+        self.data: list[Row] = []
         super(Datafile, self).__init__()
 
-    def read(self):
+    def read(self) -> None:
         self.header = []
         self.data = []
         self.keep = []
@@ -41,10 +51,13 @@ class Datafile(object):
                 self.header = [self.rename_section.map_name(h.strip()) for h in line]
                 # Warn if header contains duplicates
                 # Don't warn if there's a duplicate blank header, which we see from Excel input sometimes
-                seen = set()
-                duplicates = set(
-                    x for x in self.header if x in seen or (x != "" and seen.add(x))
-                )
+                seen: set[str] = set()
+                duplicates: set[str] = set()
+                for x in self.header:
+                    if x in seen:
+                        duplicates.add(x)
+                    elif x != "":
+                        seen.add(x)
                 if len(duplicates) > 0:
                     warnings.warn(
                         f"Duplicates {duplicates} in header {self.header}", UserWarning
@@ -54,38 +67,43 @@ class Datafile(object):
             else:
                 self.append_data(line)
 
-    def pad_data(self, data):
+    def pad_data(self, data: list[str]) -> list[str]:
         # Force lines of funny length to be the header's length
         len_diff = len(self.header) - len(data)
         padding = [""] * len_diff
         return data + padding
 
-    def append_data(self, data):
+    def append_data(self, data: list[str]) -> None:
         full_line = self.pad_data(data)
         self.data.append(dict(zip(self.header, full_line)))
 
-    def append_keep(self, data):
+    def append_keep(self, data: list[str]) -> None:
         full_line = self.pad_data(data)
         self.keep.append(dict(zip(self.header, full_line)))
 
-    def apply_exclusions(self, exclusion_section):
-        new_data = []
+    def apply_exclusions(self, exclusion_section: ExcludeSection) -> None:
+        new_data: list[Row] = []
         for row in self.data:
             try:
                 exclude = any([e.excludes(row) for e in exclusion_section])
             except KeyError as exc:
-                raise ExclusionError("data columns", str(exc), self.data.header)
+                # self.data is a list and has no header; see #48
+                raise ExclusionError(
+                    "data columns",
+                    str(exc),
+                    self.data.header,  # ty: ignore[missing-attribute]
+                )
             if not exclude:
                 new_data.append(row)
         self.data = new_data
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.data)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Row]:
         return iter(self.data)
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: int) -> Row:
         return self.data[item]
 
 
