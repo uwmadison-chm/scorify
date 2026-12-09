@@ -1,6 +1,6 @@
 [project]
 name = "scorify"
-version = "2024.07.19"
+version = "2026.12.9"
 description = "Library for scoring questionnaires"
 readme = "README.md"
 license = "MIT"
