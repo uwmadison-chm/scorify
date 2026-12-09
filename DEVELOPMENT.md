@@ -24,11 +24,16 @@ Add or remove runtime dependencies with `uv add` / `uv remove` (dev-only ones wi
 
 ## Releasing
 
-1. Bump the version: `uv version <new-version>` (this updates `pyproject.toml` and `uv.lock`).
-2. Commit and push to `main`.
-3. Tag the commit with the same version, optionally prefixed with `v` (for example `v2026.12.09`), and push the tag.
+The version lives only in `pyproject.toml`. `scorify.__version__` and `--version` read it from the installed package metadata.
 
-Pushing the tag runs `.github/workflows/publish-pypi.yml`, which checks that the tag matches the package version, runs the tests, builds, and publishes to PyPI with trusted publishing.
+1. Bump the version: `uv version 2026.12.09` (this updates `pyproject.toml` and `uv.lock`).
+2. Commit and push to `main`, and wait for CI to pass.
+3. Tag that commit with the same version, prefixed with `v`, and push the tag:
+
+        git tag v2026.12.09
+        git push origin v2026.12.09
+
+Pushing the tag runs `.github/workflows/publish-pypi.yml`. It checks that the tag matches the package version (as PEP 440 versions, so `v2026.12.09` matches `2026.12.9`; the `v` is optional), runs the tests, builds, and publishes to PyPI with trusted publishing. Note that PyPI and `--version` show the normalized form, `2026.12.9`.
 
 ## Type checking
 
