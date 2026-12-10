@@ -12,11 +12,7 @@ import zipfile
 from pathlib import Path
 from typing import TextIO
 
-import openpyxl
-from openpyxl.utils.exceptions import InvalidFileException
-
 from scorify.errors import FileError
-from scorify.excel_reader import ExcelReader
 from scorify.utils import RowReader
 
 PathLike = str | os.PathLike[str]
@@ -52,6 +48,13 @@ def _read_csv(path: Path, dialect: str) -> RowReader:
 
 
 def _read_excel(path: Path, sheet: int) -> RowReader:
+    # openpyxl is slow to import (it pulls in numpy when available), so only
+    # load it when we're actually reading an Excel file.
+    import openpyxl
+    from openpyxl.utils.exceptions import InvalidFileException
+
+    from scorify.excel_reader import ExcelReader
+
     try:
         workbook = openpyxl.load_workbook(path)
     except OSError as err:
