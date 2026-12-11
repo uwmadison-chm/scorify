@@ -8,7 +8,6 @@ from typing import TextIO
 
 from scorify.cli import add_dialect_argument, make_parser, run, setup_logging
 from scorify.files import open_output
-from scorify.reliability import compute_reliability
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +43,10 @@ def main(argv: list[str]) -> None:
     args = parser.parse_args(argv)
     setup_logging(args)
     logger.debug(args)
+
+    # scorify.reliability needs numpy, pandas, and scipy, which are slow to
+    # import; wait until the arguments are parsed so --help stays fast.
+    from scorify.reliability import compute_reliability
 
     def report(out: TextIO | None) -> None:
         compute_reliability(

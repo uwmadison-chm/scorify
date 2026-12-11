@@ -1,6 +1,7 @@
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
-from openpyxl.worksheet.worksheet import Worksheet
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
 
 
 class ExcelReader:
@@ -9,7 +10,7 @@ class ExcelReader:
     is the 1-based number of the row most recently returned.
     """
 
-    def __init__(self, sheet: Worksheet) -> None:
+    def __init__(self, sheet: "Worksheet") -> None:
         self.line_num = 0
         self.iterator = sheet.iter_rows(values_only=True)
 

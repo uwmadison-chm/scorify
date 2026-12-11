@@ -19,6 +19,29 @@ from scorify.errors import ScorifyError
 DIALECTS = ["excel", "excel-tab"]
 
 
+class _VersionAction(argparse.Action):
+    """Like action="version", but only looks up the version when it's used."""
+
+    def __init__(self, option_strings: list[str], dest: str, **kwargs: object) -> None:
+        super().__init__(
+            option_strings,
+            dest,
+            nargs=0,
+            default=argparse.SUPPRESS,
+            help="show program's version number and exit",
+        )
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: object,
+        option_string: str | None = None,
+    ) -> None:
+        print(f"Scorify {scorify.__version__}")
+        parser.exit()
+
+
 def make_parser(prog: str, description: str) -> argparse.ArgumentParser:
     """An ArgumentParser with the options every scorify tool shares."""
     parser = argparse.ArgumentParser(
@@ -26,9 +49,7 @@ def make_parser(prog: str, description: str) -> argparse.ArgumentParser:
         description=description,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument(
-        "--version", action="version", version=f"Scorify {scorify.__version__}"
-    )
+    parser.add_argument("--version", action=_VersionAction)
     verbosity = parser.add_mutually_exclusive_group()
     verbosity.add_argument(
         "-q", "--quiet", action="store_true", help="only print warnings and errors"
